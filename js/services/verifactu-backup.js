@@ -5,12 +5,6 @@
   if (!CF) return;
 
   CF.VerifactuBackup = {
-    init: function () {
-      var estado = window.ConstruFactu.Store.state;
-      if (!estado || !estado.VERIFACTU_ENABLED) return; 
-      // TODO: Inicialización de UI de backup en ajustes
-    },
-
     exportarCierreEmpresa: async function (informarProgreso) {
       if (typeof window.showDirectoryPicker !== 'function') {
         throw new Error('Este navegador no permite verificar de forma segura la escritura de los archivos. Usa una versión reciente de Chrome o Edge para cerrar la empresa.');
@@ -30,6 +24,7 @@
       };
       const backupGeneral = { ...estado };
       backupGeneral.documentos = documentos.filter(doc => doc.estado !== 'Oficial');
+      backupGeneral.notas = estado.notas || [];
       delete backupGeneral.verifactuLog;
       delete backupGeneral.contadoresVerifactu;
       delete backupGeneral.ultimoHashVerifactu;
@@ -108,6 +103,7 @@
           ultimoHashVerifactu: estado.ultimoHashVerifactu,
           empresa: estado.empresa,
           clientes: estado.clientes,
+          notas: estado.notas || [],
           backupConfig: estado.backupConfig
         };
 
@@ -224,11 +220,9 @@
         estado.ultimoHashVerifactu = backupData.payload.ultimoHashVerifactu;
         estado.empresa = backupData.payload.empresa;
         estado.clientes = backupData.payload.clientes;
+        estado.notas = backupData.payload.notas || [];
         estado.backupConfig = backupData.payload.backupConfig;
         
-        // Marcar dispositivo como maestro
-        estado.dispositivoRol = 'maestro';
-
         window.ConstruFactu.Store.save();
         console.log('✅ Backup restaurado correctamente.');
         return true;

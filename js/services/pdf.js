@@ -125,36 +125,18 @@ function verPDFDocumento(id) {
    
       container.appendChild(topDiv);
 
-      const modoVerifactuActivo = empresa.modoVerifactu === 'verifactu';
       if (esOficial) {
         const bottomDiv = document.createElement('div');
         bottomDiv.className = 'no-corte';
         bottomDiv.innerHTML = `
           <div class="pt-4 border-t-2 border-dashed flex items-center justify-between mt-4">
             <div class="space-y-1">
-              <div class="text-[10px] font-extrabold text-slate-800 uppercase">${modoVerifactuActivo ? 'MODO CONFIGURADO: VERI*FACTU' : 'SISTEMA INFORMÁTICO DE FACTURACIÓN (MODO TRANSICIÓN)'}</div>
-              ${modoVerifactuActivo ? `<div class="text-[9px] text-slate-600">Huella SHA-256: <span class="font-mono text-[8px]">${doc.hashVerifactu || ''}</span></div>` : ''}
-              <div class="text-[9px] text-slate-500">${modoVerifactuActivo ? 'Factura verificable en la sede electrónica de la AEAT o a través del código QR' : 'El QR y la huella no acreditan por sí solos el cumplimiento normativo.'}</div>
+              <div class="text-[10px] font-extrabold text-slate-800 uppercase">FACTURA OFICIAL</div>
+              <div class="text-[9px] text-slate-600">Huella SHA-256: <span class="font-mono text-[8px]">${doc.hashVerifactu || ''}</span></div>
             </div>
-            ${modoVerifactuActivo ? `<div id="qrcode-${doc.id}" class="p-1 bg-white border rounded shadow-sm flex items-center justify-center w-20 h-20"></div>` : ''}
           </div>
         `;
         container.appendChild(bottomDiv);
-
-        if (modoVerifactuActivo) setTimeout(() => {
-          const el = document.getElementById('qrcode-' + doc.id);
-          if (el && !el.hasChildNodes()) {
-            try {
-              new QRCode(el, {
-                text: urlQrVerifactu(doc, empresa, tot),
-                width: 72,
-                height: 72
-              });
-            } catch(err) {
-              el.textContent = "QR Veri*factu";
-            }
-          }
-        }, 150);
       }
 
       printArea.appendChild(container);
@@ -163,12 +145,6 @@ function verPDFDocumento(id) {
 /* ═══ PDF VECTORIAL (jsPDF + autoTable) ═══
        Texto real y seleccionable (~30 KB), cabecera de tabla repetida en cada página, filas que no se parten.
        Independiente de la pantalla: siempre A4. La fuente estándar (Helvetica) admite Windows-1252. */
-    function urlQrVerifactu(doc, empresa, tot) {
-      const [year, month, day] = doc.fecha.split('-');
-      const fecha = `${day}-${month}-${year}`;
-      const importe = Number(tot.total).toFixed(2);
-      return `https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR?nif=${encodeURIComponent(empresa.nif || '')}&numserie=${encodeURIComponent(doc.numero)}&fecha=${encodeURIComponent(fecha)}&importe=${importe}`;
-    }
     function pdfTxt(v) {
       return String(v == null ? '' : v).replace(/\r\n?/g, '\n').replace(/\t/g, ' ').replace(/[^\n\x20-\x7E\xA0-\xFF€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]/g, '?');
     }
@@ -186,13 +162,6 @@ function verPDFDocumento(id) {
         im.onerror = () => res(null); im.src = src;
       });
     }
-    function dibujarQRVector(pdf, texto, x, y, tam) {           // QR como cuadrados vectoriales (nítido a cualquier zoom)
-      const q = new QRCode(document.createElement('div'), { text: texto, width: 128, height: 128, correctLevel: QRCode.CorrectLevel.M });
-      const o = q._oQRCode, n = o.getModuleCount(), m = tam / n;
-      pdf.setFillColor(0, 0, 0);
-      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (o.isDark(r, c)) pdf.rect(x + c * m, y + r * m, m + 0.02, m + 0.02, 'F');
-    }
-
     async function generarPDFVectorial(docId, estadoDocumento = null) {
       const S = estadoDocumento || ConstruFactu.Store.state;
       const d = (S.documentos || []).find(x => x.id === docId);
@@ -277,29 +246,21 @@ function verPDFDocumento(id) {
 
      
 
-      // ── Bloque Veri*factu (huella + QR) ──
-      const modoVerifactuActivo = emp.modoVerifactu === 'verifactu';
+      // ── Datos locales de la factura oficial ──
       if (esOficial) {
-        asegurar(32); yy += 2;
+        asegurar(20); yy += 2;
         pdf.setDrawColor(...C.claro); pdf.setLineWidth(0.4); pdf.setLineDashPattern([1.6, 1.6], 0); pdf.line(L, yy, R, yy); pdf.setLineDashPattern([], 0);
-        fuente('bold', 7.5); txt(C.ink); pdf.text(modoVerifactuActivo ? 'MODO CONFIGURADO: VERI*FACTU' : 'SISTEMA INFORMÁTICO DE FACTURACIÓN (MODO TRANSICIÓN)', L, yy + 6);
-        fuente('normal', 7); txt(C.suave); pdf.text(modoVerifactuActivo ? 'Factura verificable en la sede electrónica de la AEAT o a través del código QR' : 'El QR y la huella no acreditan por sí solos el cumplimiento normativo.', L, yy + 15.5);
-        if (modoVerifactuActivo) {
-          fuente('normal', 7); txt(C.gris); pdf.text('Huella SHA-256:', L, yy + 11);
-          pdf.setFont('courier', 'normal'); pdf.setFontSize(6); pdf.text(pdfTxt(d.hashVerifactu || ''), L + 20, yy + 11);
-          pdf.setFillColor(255, 255, 255); pdf.setDrawColor(...C.borde); pdf.setLineWidth(0.25); pdf.roundedRect(R - 25, yy + 3, 25, 25, 1.5, 1.5, 'FD');
-          dibujarQRVector(pdf, urlQrVerifactu(d, emp, tot), R - 23, yy + 5, 21);
-        }
+        fuente('bold', 7.5); txt(C.ink); pdf.text('FACTURA OFICIAL', L, yy + 6);
+        fuente('normal', 7); txt(C.gris); pdf.text('Huella SHA-256:', L, yy + 11);
+        pdf.setFont('courier', 'normal'); pdf.setFontSize(6); pdf.text(pdfTxt(d.hashVerifactu || ''), L + 20, yy + 11);
       }
 
       // ── Pie de página ──
       const n = pdf.internal.getNumberOfPages(), nombre = pdfTxt(d.numero || 'documento');
       pdf.setPage(n);
       fuente('normal', 7); txt(C.claro);
-      const notaLegal = esOficial && modoVerifactuActivo
-        ? 'Modo Veri*factu seleccionado. La transmisión y verificación ante AEAT no están acreditadas por esta aplicación.'
-        : esOficial
-          ? 'Documento emitido por ConstruFactu. La validez fiscal y el cumplimiento normativo deben verificarse conforme a la normativa aplicable.'
+      const notaLegal = esOficial
+          ? 'Documento emitido por ConstruFactu.'
         : 'Documento de gestión interna. No válido como factura oficial.';
       pdf.text(pdf.splitTextToSize(pdfTxt(notaLegal), W), 105, 280, { align: 'center' });
       for (let i = 1; i <= n; i++) { pdf.setPage(i); fuente('normal', 7.5); txt(C.claro); pdf.text(`${nombre}  ·  Página ${i} de ${n}`, 105, 288, { align: 'center' }); }
@@ -482,14 +443,10 @@ function verPDFDocumento(id) {
     function cerrarVistaPDF() { document.getElementById('view-pdf').classList.add('hidden'); }
   CF.verPDFDocumento = function() { return verPDFDocumento.apply(this, arguments); };
   window.verPDFDocumento = CF.verPDFDocumento;
-  CF.urlQrVerifactu = function() { return urlQrVerifactu.apply(this, arguments); };
-  window.urlQrVerifactu = CF.urlQrVerifactu;
   CF.pdfTxt = function() { return pdfTxt.apply(this, arguments); };
   window.pdfTxt = CF.pdfTxt;
   CF.prepararLogo = function() { return prepararLogo.apply(this, arguments); };
   window.prepararLogo = CF.prepararLogo;
-  CF.dibujarQRVector = function() { return dibujarQRVector.apply(this, arguments); };
-  window.dibujarQRVector = CF.dibujarQRVector;
   CF.generarPDFVectorial = function() { return generarPDFVectorial.apply(this, arguments); };
   window.generarPDFVectorial = CF.generarPDFVectorial;
   CF.generarPDFNota = function() { return generarPDFNota.apply(this, arguments); };

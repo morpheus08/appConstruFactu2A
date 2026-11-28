@@ -1033,20 +1033,6 @@
       document.getElementById('cfg-iban').value = state.empresa.iban || '';
       ['cfg-pin-actual', 'cfg-pin-nuevo'].forEach(i => document.getElementById(i).value = '');
       document.getElementById('cfg-frecuencia').value = state.empresa.frecuenciaRecordatorio || '7';
-      const modoVerifactu = document.querySelector('[data-input="cambiarModoVerifactu"]');
-      if (modoVerifactu) modoVerifactu.value = state.empresa.modoVerifactu || 'no_verifactu';
-    }
-
-    async function cambiarModoVerifactu(e) {
-      const select = e && e.target
-        ? e.target
-        : document.querySelector('[data-input="cambiarModoVerifactu"]');
-      if (!select) return;
-
-      ConstruFactu.Store.state.empresa.modoVerifactu = select.value;
-      ConstruFactu.Store.state.empresa.updatedAt = Date.now();
-      await ConstruFactu.Store.save();
-      mostrarAviso('Modo de facturación actualizado. A partir de ahora tus nuevas facturas se generarán en este modo.');
     }
 
     function cargarLogoEmpresa(input) {
@@ -1585,9 +1571,6 @@
 
       actualizarBadgesMenu();
       ConstruFactu.VeriFactu.verificarCadena().then(r => { if (!r.ok) mostrarAviso('⚠️ Veri*factu: ' + r.errores[0], 'error'); }).catch(() => {});
-      if (window.ConstruFactu.DispositivoMaestro) {
-        window.ConstruFactu.DispositivoMaestro.init();
-      }
 
       const botonExportarBackup = document.getElementById('btn-exportar-backup');
       const botonImportarBackup = document.getElementById('btn-importar-backup');

@@ -103,21 +103,6 @@
         },
 
         async emitirOficial(docId) {
-          const estado = window.ConstruFactu.Store.state;
-
-          if (estado.VERIFACTU_ENABLED) {
-            if (estado.dispositivoRol !== 'maestro') {
-              throw new Error('Operación bloqueada: Este dispositivo es un satélite y no puede emitir facturas oficiales.');
-            }
-            if (
-              estado.backupConfig &&
-              estado.backupConfig.exportObligatorioAntesDeEmitir &&
-              !estado.backupConfig.ultimoExportEn
-            ) {
-              throw new Error('Operación bloqueada: Debes configurar y realizar una copia de seguridad antes de emitir la primera factura oficial.');
-            }
-          }
-
           const lic = ConstruFactu.Licensing.obtenerEstado();
           if (lic.vigente === false) {
             throw new Error('Límite de prueba alcanzado. Por favor, adquiere una licencia PRO para emitir más facturas.');
@@ -130,10 +115,14 @@
           try {
             if (!doc) throw new Error('Documento no encontrado.');
             if (doc.estado === 'Oficial') return doc;           // idempotente: nunca se emite dos veces
+            const clienteObj = st.clientes.find(c => c.id === doc.clienteId);
+            if (st.VERIFACTU_ENABLED === true && (!clienteObj || !clienteObj.nif || clienteObj.nif.trim() === '')) {
+              throw new Error('El cliente seleccionado no tiene NIF. Complete los datos fiscales del cliente antes de emitir una factura oficial.');
+            }
             if (doc.tipo !== 'factura' && doc.tipo !== 'rectificativa') throw new Error('Solo se pueden emitir facturas o rectificativas.');
             if (!(doc.lineas || []).length) throw new Error('El documento no tiene líneas.');
             if (!st.empresa.nif) throw new Error('Falta el NIF del emisor en Configuración.');
-            if (!st.clientes.some(c => c.id === doc.clienteId)) throw new Error('El cliente del documento ya no existe.');
+            if (!clienteObj) throw new Error('El cliente del documento ya no existe.');
             const esRect = doc.tipo === 'rectificativa';
             if (esRect) {
               const orig = st.documentos.find(d => d.estado === 'Oficial' && d.tipo === 'factura' && d.numero === doc.facturaRectificadaNum);
@@ -157,7 +146,6 @@
             registro.huella = await this.sha256(this.cadena(registro));
 
             // Generar el XML oficial de la AEAT
-            const clienteObj = st.clientes.find(c => c.id === doc.clienteId);
             registro.xml = CF.VerifactuXML.generarRegistroAlta({ ...doc, numero: registro.numero }, st.empresa, clienteObj, registro);
 
             // Estado previo para rollback si el guardado falla
