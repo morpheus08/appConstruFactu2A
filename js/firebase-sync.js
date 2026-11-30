@@ -30,21 +30,18 @@
     const clienteSyncId = `${Date.now()}-${Math.random().toString(36).substring(2, 10)}`;
     let estadoConexion = { texto: 'Sin conexión', tipo: 'inactivo' };
 
-    // 1. Cargar el SDK de Firebase dinámicamente
-        // 1. Comprobar el SDK de Firebase (ahora se carga desde index.html)
+    // 1. Comprobar el SDK de Firebase (cargado desde index.html)
     function cargarSDK() {
         return new Promise((resolve, reject) => {
-            // Si 'firebase' ya está definido en el window, genial.
             if (typeof firebase !== 'undefined') {
                 return resolve();
             }
-            // Si no está, le damos 3 segundos máximo por si la red va lenta
             let intentos = 0;
             const intervalo = setInterval(() => {
                 if (typeof firebase !== 'undefined') {
                     clearInterval(intervalo);
                     resolve();
-                } else if (intentos >= 30) { // 30 * 100ms = 3 seg
+                } else if (intentos >= 30) {
                     clearInterval(intervalo);
                     reject(new Error('No se pudo cargar Firebase. Comprueba tu conexión o desactiva AdBlock.'));
                 }
@@ -56,16 +53,15 @@
     // 2. Inicializar Firebase y Autenticar Anónimamente
     async function inicializarFirebase() {
         if (!navigator.onLine) throw new Error('Sin conexión a internet. Conéctate y vuelve a intentarlo.');
-        
+
         await cargarSDK();
-        
+
         if (!fbApp) {
             fbApp = firebase.initializeApp(firebaseConfig);
             fbAuth = firebase.auth();
             fbDb = firebase.firestore();
         }
 
-        // Autenticación anónima
         if (!fbAuth.currentUser) {
             await fbAuth.signInAnonymously();
         }
@@ -75,9 +71,8 @@
     function obtenerCodigoNube() {
         let codigo = localStorage.getItem('construfactu_sync_code');
         if (!codigo) {
-            // Genera un código tipo XXXX-XXXX-XXXX
             const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-            const gen = () => Array.from({length: 4}, () => chars.charAt(Math.floor(Math.random() * chars.length))).join('');
+            const gen = () => Array.from({ length: 4 }, () => chars.charAt(Math.floor(Math.random() * chars.length))).join('');
             codigo = `${gen()}-${gen()}-${gen()}`;
             localStorage.setItem('construfactu_sync_code', codigo);
             localStorage.removeItem('construfactu_sync_joined');
@@ -85,7 +80,7 @@
         return codigo;
     }
 
-    // 4. MOTOR DE FUSIÓN INTELIGENTE (El corazón del sistema)
+    // 4. MOTOR DE FUSIÓN INTELIGENTE
     function fusionarArrays(locales, remotos) {
         const mapa = new Map();
 
@@ -277,6 +272,7 @@
             clientes: estado.clientes || [],
             documentos: estado.documentos || [],
             gastos: estado.gastos || [],
+            notas: estado.notas || [],
             catalogoPrecios: tarifario,
             tarifario,
             empresa: estado.empresa || {},
@@ -308,6 +304,7 @@
             clientes: porId(datos.clientes),
             documentos: porId(datos.documentos),
             gastos: porId(datos.gastos),
+            notas: porId(datos.notas),
             catalogoPrecios: porId(tarifario),
             empresa: datos.empresa || null,
             contadoresVerifactu: datos.contadoresVerifactu || {},
@@ -460,6 +457,7 @@
             estadoLocal.clientes = Array.isArray(datosNube.clientes) ? datosNube.clientes : [];
             estadoLocal.documentos = Array.isArray(datosNube.documentos) ? datosNube.documentos : [];
             estadoLocal.gastos = Array.isArray(datosNube.gastos) ? datosNube.gastos : [];
+            estadoLocal.notas = Array.isArray(datosNube.notas) ? datosNube.notas : [];
             estadoLocal.catalogoPrecios = tarifarioRemoto;
             estadoLocal.tarifario = tarifarioRemoto;
             if (datosNube.empresa && typeof datosNube.empresa === 'object' && !Array.isArray(datosNube.empresa)) {
@@ -471,6 +469,7 @@
             estadoLocal.clientes = fusionarArrays(estadoLocal.clientes, datosNube.clientes);
             estadoLocal.documentos = fusionarArrays(estadoLocal.documentos, datosNube.documentos);
             estadoLocal.gastos = fusionarArrays(estadoLocal.gastos, datosNube.gastos);
+            estadoLocal.notas = fusionarArrays(estadoLocal.notas || [], datosNube.notas || []);
             const tarifarioFinal = fusionarArrays(
                 estadoLocal.catalogoPrecios || estadoLocal.tarifario || [],
                 tarifarioRemoto
@@ -578,7 +577,7 @@
         }
         if (generacionActual !== generacionConexion) return false;
         let datosNube = {
-            clientes: [], documentos: [], gastos: [], catalogoPrecios: [], tarifario: [], empresa: null,
+            clientes: [], documentos: [], gastos: [], notas: [], catalogoPrecios: [], tarifario: [], empresa: null,
             contadoresVerifactu: {}, verifactuLog: [], verifactuConflictos: []
         };
 
@@ -602,7 +601,6 @@
         if (generacionActual !== generacionConexion) return false;
 
         // --- FASE 3: PUSH (Enviar a la nube) ---
-        // Subimos el estado fusionado, incluida la configuración y el logo de la empresa.
         const estadoParaNube = limpiarUndefined({
             ...construirPayloadNube(estadoLocal),
             _lastSyncBy: clienteSyncId,
@@ -656,20 +654,16 @@
         actualizarEstadoConexion('Dispositivo desvinculado', 'inactivo');
     }
 
-    // 6. UI: Inyectar botón y modal
-        // 6. UI: Inyectar tarjeta en la vista de Ajustes (Configuración)
+    // 6. UI: Inyectar tarjeta en la vista de Ajustes (Configuración)
     function montarUI() {
-        // 1. LIMPIEZA: Borrar botones duplicados que hayan podido quedar en el menú principal
         document.querySelectorAll('#btn-sync-cloud').forEach(el => el.remove());
         document.querySelectorAll('#cf-sync-card').forEach(el => el.remove());
-        // Borrar también el modal viejo si existe para no duplicarlo
         const modalViejo = document.getElementById('modal-sync-cloud');
         if (modalViejo) modalViejo.remove();
 
         const vistaConfig = document.getElementById('view-config');
         if (!vistaConfig) return;
 
-        // 2. Creamos la tarjeta visual
         const htmlTarjeta = `
             <details id="cf-sync-card" class="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <summary class="flex cursor-pointer list-none select-none items-center justify-between gap-3 px-4 py-4 sm:px-5">
@@ -689,7 +683,6 @@
             </details>
         `;
 
-        // 3. Insertamos el acordeón de sincronización antes de las copias de seguridad
         const targetNode = document.getElementById('cfg-backup-accordion');
         if (targetNode && targetNode.parentNode) {
             targetNode.insertAdjacentHTML('beforebegin', htmlTarjeta);
@@ -697,7 +690,6 @@
             vistaConfig.insertAdjacentHTML('beforeend', htmlTarjeta);
         }
 
-        // 5. Creamos el Modal
         const htmlModal = `
             <div id="modal-sync-cloud" class="fixed inset-0 z-[150] bg-slate-900/60 flex items-center justify-center p-4 hidden">
                 <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-5 space-y-4">
@@ -725,7 +717,6 @@
         `;
         document.body.insertAdjacentHTML('beforeend', htmlModal);
 
-        // 6. Eventos
         document.getElementById('btn-sync-cloud').onclick = () => {
             const codigo = obtenerCodigoNube();
             document.getElementById('sync-code-display').textContent = codigo;
@@ -734,9 +725,9 @@
             document.getElementById('modal-sync-cloud').classList.remove('hidden');
         };
         actualizarEstadoConexion(estadoConexion.texto, estadoConexion.tipo);
-        
+
         document.getElementById('btn-cerrar-sync').onclick = () => document.getElementById('modal-sync-cloud').classList.add('hidden');
-        
+
         document.getElementById('btn-link-code').onclick = async () => {
             const nuevoCodigo = document.getElementById('sync-code-input').value.trim().toUpperCase();
             const status = document.getElementById('sync-status');
@@ -794,7 +785,7 @@
                 status.className = 'text-xs font-bold text-center text-rose-600 block p-2 bg-rose-50 rounded-lg';
                 return;
             }
-            
+
             try {
                 btnSync.disabled = true;
                 btnCerrar.disabled = true;
@@ -821,10 +812,10 @@
 
                 status.textContent = '✅ Sincronización completada.';
                 status.className = 'text-xs font-bold text-center text-emerald-600 block p-2 bg-emerald-50 rounded-lg';
-                
+
                 if (typeof renderClientes === 'function') renderClientes();
                 if (typeof renderGastos === 'function') renderGastos();
-                
+
             } catch (err) {
                 console.error(err);
                 const mensajeError = err && typeof err.message === 'string' ? err.message : 'Error al sincronizar.';
@@ -861,9 +852,7 @@
         );
     };
 
-    // Inicializar la UI cuando el DOM esté listo
     document.addEventListener('DOMContentLoaded', () => {
-        // Un pequeño timeout para asegurar que el menú ya se ha pintado
         setTimeout(montarUI, 500);
     });
 

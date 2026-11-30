@@ -260,12 +260,20 @@ function abrirListadoDocs(seccion) {
         : '';
     }
 
-    function renderLineasEditor() {
+   function renderLineasEditor() {
       const cont = document.getElementById('editor-lineas');
-      const opcionesTarifario = ConstruFactu.Tarifario.obtenerTodos().map(p => `<option value="${p.id}">${escapeHTML(p.concepto)} (${fmtEuro(p.precio)}/${escapeHTML(p.unidad)})</option>`).join('');
+      const iva = Number(document.getElementById('doc-iva')?.value) || 0;
+      const factorIva = 1 + (iva / 100);
+      const opcionesTarifario = ConstruFactu.Tarifario.obtenerTodos()
+        .map(p => `<option value="${p.id}">${escapeHTML(p.concepto)} (${fmtEuro(p.precio)}/${escapeHTML(p.unidad)})</option>`)
+        .join('');
 
-      cont.innerHTML = lineasEditorTemp.map((l, idx) => `
-        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+      cont.innerHTML = lineasEditorTemp.map((l, idx) => {
+        const precioBase = Number(l.precio) || 0;
+        const precioConIva = Math.round((precioBase * factorIva) * 100) / 100;
+
+        return `
+        <div id="fila-partida-${idx}" class="p-3 rounded-xl bg-slate-50 border-2 border-slate-200 space-y-2 transition-colors duration-200">
           <div class="flex items-center justify-between text-[11px] font-bold text-slate-500 gap-2">
             <span>Partida #${idx + 1}</span>
             <select id="select-tarifario-fila-${idx + 1}" data-change="seleccionarPartidaTarifario" data-change-args='[${idx},"$value"]' class="max-w-[150px] sm:max-w-[200px] px-2 py-1 rounded border bg-white text-[10px] text-indigo-700 font-bold truncate">
@@ -275,16 +283,32 @@ function abrirListadoDocs(seccion) {
           </div>
           <div class="flex gap-2 items-center">
             <textarea id="input-descripcion-fila-${idx + 1}" rows="2" placeholder="Descripción..." data-input="actualizarConceptoLinea" data-input-args='[${idx},"$value"]' class="flex-1 px-3 py-2 rounded-lg border bg-white text-xs font-semibold resize-y">${escapeHTML(l.concepto)}</textarea>
-            <button data-click="eliminarLineaEditor" data-click-args='[${idx}]' class="px-2.5 py-2 rounded-lg bg-rose-100 text-rose-700 font-bold text-xs">✕</button>
+            <div class="flex flex-col gap-1.5 shrink-0">
+              <button type="button" data-click="validarLineaEditor" data-click-args='[${idx}]' title="Validar partida" class="px-2.5 py-1.5 rounded-lg bg-emerald-100 text-emerald-700 hover:bg-emerald-200 font-extrabold text-xs">✓</button>
+              <button type="button" data-click="eliminarLineaEditor" data-click-args='[${idx}]' title="Eliminar partida" class="px-2.5 py-1.5 rounded-lg bg-rose-100 text-rose-700 hover:bg-rose-200 font-bold text-xs">✕</button>
+            </div>
           </div>
           <div id="sugerencias-partida-${idx}" class="hidden max-h-48 overflow-y-auto rounded-lg border border-indigo-100 bg-white shadow-sm" role="listbox"></div>
-          <div class="grid grid-cols-3 gap-2">
-            <div><label class="block text-[9px] font-bold uppercase text-slate-400">Cantidad</label><input type="number" step="0.01" value="${l.cantidad}" data-input="actualizarCampoLinea" data-input-args='[${idx},"cantidad","$value"]' class="w-full px-2 py-1 rounded-lg border text-xs font-bold"></div>
-            <div><label class="block text-[9px] font-bold uppercase text-slate-400">Unidad</label><input id="input-unidad-fila-${idx + 1}" type="text" value="${escapeHTML(l.unidad)}" data-input="actualizarCampoLinea" data-input-args='[${idx},"unidad","$value"]' class="w-full px-2 py-1 rounded-lg border text-xs font-bold"></div>
-            <div><label class="block text-[9px] font-bold uppercase text-slate-400">Precio (€)</label><input id="input-precio-fila-${idx + 1}" type="number" step="0.01" value="${l.precio}" data-input="actualizarCampoLinea" data-input-args='[${idx},"precio","$value"]' class="w-full px-2 py-1 rounded-lg border text-xs font-bold"></div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div>
+              <label class="block text-[9px] font-bold uppercase text-slate-400">Cantidad</label>
+              <input type="number" step="0.01" value="${l.cantidad}" data-input="actualizarCampoLinea" data-input-args='[${idx},"cantidad","$value"]' class="w-full px-2 py-1 rounded-lg border bg-white text-xs font-bold">
+            </div>
+            <div>
+              <label class="block text-[9px] font-bold uppercase text-slate-400">Unidad</label>
+              <input id="input-unidad-fila-${idx + 1}" type="text" value="${escapeHTML(l.unidad)}" data-input="actualizarCampoLinea" data-input-args='[${idx},"unidad","$value"]' class="w-full px-2 py-1 rounded-lg border bg-white text-xs font-bold">
+            </div>
+            <div>
+              <label class="block text-[9px] font-bold uppercase text-slate-400">Precio sin IVA (Base)</label>
+              <input id="input-precio-fila-${idx + 1}" type="number" step="0.01" value="${precioBase}" data-input="actualizarPrecioBaseLinea" data-input-args='[${idx},"$value"]' class="w-full px-2 py-1 rounded-lg border bg-white text-xs font-bold">
+            </div>
+            <div>
+              <label class="block text-[9px] font-bold uppercase text-slate-400">Precio con IVA (Total)</label>
+              <input id="input-precio-iva-fila-${idx + 1}" type="number" step="0.01" value="${precioConIva}" data-input="actualizarPrecioConIvaLinea" data-input-args='[${idx},"$value"]' class="w-full px-2 py-1 rounded-lg border bg-white text-xs font-bold text-indigo-900">
+            </div>
           </div>
         </div>
-      `).join('');
+      `}).join('');
     }
 
     function actualizarConceptoLinea(idx, valor) {
