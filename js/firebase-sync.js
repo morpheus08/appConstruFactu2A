@@ -106,6 +106,64 @@
         return Array.from(mapa.values());
     }
 
+    function copiarConImagenesLocalesSiFaltan(elegido, local, remoto, camposImagen) {
+        if (!elegido || typeof elegido !== 'object' || Array.isArray(elegido)) return elegido;
+        const resultado = { ...elegido };
+        camposImagen.forEach(campo => {
+            const imagenLocal = local && local[campo];
+            const imagenRemota = remoto && remoto[campo];
+            if ((imagenRemota === undefined || imagenRemota === null || imagenRemota === '') &&
+                typeof imagenLocal === 'string' && imagenLocal) {
+                resultado[campo] = imagenLocal;
+            }
+        });
+        return resultado;
+    }
+
+    function fusionarArraysProtegiendoImagenes(locales, remotos, camposImagen) {
+        const porId = lista => new Map((Array.isArray(lista) ? lista : [])
+            .filter(item => item && typeof item === 'object' && item.id !== undefined && item.id !== null && item.id !== '')
+            .map(item => [item.id, item]));
+        const localesPorId = porId(locales);
+        const remotosPorId = porId(remotos);
+        return fusionarArrays(locales, remotos).map(item => copiarConImagenesLocalesSiFaltan(
+            item,
+            item && localesPorId.get(item.id),
+            item && remotosPorId.get(item.id),
+            camposImagen
+        ));
+    }
+
+    function reemplazarArraysProtegiendoImagenes(locales, remotos, camposImagen) {
+        const localesPorId = new Map((Array.isArray(locales) ? locales : [])
+            .filter(item => item && typeof item === 'object' && item.id !== undefined && item.id !== null && item.id !== '')
+            .map(item => [item.id, item]));
+        return (Array.isArray(remotos) ? remotos : []).map(item => copiarConImagenesLocalesSiFaltan(
+            item,
+            item && localesPorId.get(item.id),
+            item,
+            camposImagen
+        ));
+    }
+
+    function limpiarImagenesParaNube(payload) {
+        return {
+            ...payload,
+            empresa: payload.empresa && typeof payload.empresa === 'object'
+                ? { ...payload.empresa, logo: null }
+                : payload.empresa,
+            notas: (Array.isArray(payload.notas) ? payload.notas : []).map(nota => ({
+                ...nota,
+                croquis: null
+            })),
+            gastos: (Array.isArray(payload.gastos) ? payload.gastos : []).map(gasto => ({
+                ...gasto,
+                imagenAdjunta: null,
+                imagenBase64: null
+            }))
+        };
+    }
+
     function tiempoActualizado(valor) {
         if (typeof valor === 'number') return valor;
         if (typeof valor === 'string') {
@@ -119,14 +177,14 @@
 
     function fusionarEmpresa(local, remota) {
         if (!remota) return { empresa: local, cambio: false };
-        if (!local) return { empresa: remota, cambio: true };
+        if (!local) return { empresa: copiarConImagenesLocalesSiFaltan(remota, local, remota, ['logo']), cambio: true };
 
         const tiempoLocal = tiempoActualizado(local.updatedAt);
         const tiempoRemoto = tiempoActualizado(remota.updatedAt);
         if (!tiempoLocal || !Object.prototype.hasOwnProperty.call(remota, 'updatedAt') || tiempoRemoto > tiempoLocal) {
-            return { empresa: remota, cambio: true };
+            return { empresa: copiarConImagenesLocalesSiFaltan(remota, local, remota, ['logo']), cambio: true };
         }
-        return { empresa: local, cambio: false };
+        return { empresa: copiarConImagenesLocalesSiFaltan(local, local, remota, ['logo']), cambio: false };
     }
 
     function copiarObjeto(valor) {
@@ -317,7 +375,7 @@
     }
 
     function estadoLocalDifiereDeNube(estado, datosNube) {
-        const local = normalizarParaComparar(proyeccionSincronizada(construirPayloadNube(estado)));
+        const local = normalizarParaComparar(proyeccionSincronizada(limpiarImagenesParaNube(construirPayloadNube(estado))));
         const remoto = normalizarParaComparar(proyeccionSincronizada(datosNube));
         remoto.verifactuConflictos.sort((a, b) => String(a.id).localeCompare(String(b.id)));
         local.verifactuConflictos.sort((a, b) => String(a.id).localeCompare(String(b.id)));
@@ -352,7 +410,7 @@
         try {
             const estado = ConstruFactu.Store.state;
             const payload = limpiarUndefined({
-                ...construirPayloadNube(estado),
+                ...limpiarImagenesParaNube(construirPayloadNube(estado)),
                 _lastSyncBy: clienteSyncId,
                 _lastSync: Date.now()
             });
@@ -384,7 +442,7 @@
             console.warn('[SYNC] No se programa la subida: no hay una escucha activa para este código.');
             return;
         }
-        console.log('🚀 [SYNC] Iniciando subida a Firestore...', limpiarUndefined(construirPayloadNube(ConstruFactu.Store.state)));
+        console.log('🚀 [SYNC] Iniciando subida a Firestore...', limpiarUndefined(limpiarImagenesParaNube(construirPayloadNube(ConstruFactu.Store.state))));
         revisionSubida++;
         cancelarSubidaProgramada();
         temporizadorSubida = setTimeout(() => {
@@ -456,20 +514,25 @@
         if (reemplazarLocal) {
             estadoLocal.clientes = Array.isArray(datosNube.clientes) ? datosNube.clientes : [];
             estadoLocal.documentos = Array.isArray(datosNube.documentos) ? datosNube.documentos : [];
-            estadoLocal.gastos = Array.isArray(datosNube.gastos) ? datosNube.gastos : [];
-            estadoLocal.notas = Array.isArray(datosNube.notas) ? datosNube.notas : [];
+            estadoLocal.gastos = reemplazarArraysProtegiendoImagenes(estadoLocal.gastos, datosNube.gastos, ['imagenAdjunta', 'imagenBase64']);
+            estadoLocal.notas = reemplazarArraysProtegiendoImagenes(estadoLocal.notas, datosNube.notas, ['croquis']);
             estadoLocal.catalogoPrecios = tarifarioRemoto;
             estadoLocal.tarifario = tarifarioRemoto;
             if (datosNube.empresa && typeof datosNube.empresa === 'object' && !Array.isArray(datosNube.empresa)) {
-                estadoLocal.empresa = datosNube.empresa;
+                estadoLocal.empresa = copiarConImagenesLocalesSiFaltan(
+                    datosNube.empresa,
+                    estadoLocal.empresa,
+                    datosNube.empresa,
+                    ['logo']
+                );
                 empresaCambiada = true;
             }
             fusionarContadoresVerifactu(estadoLocal, datosNube, true);
         } else {
             estadoLocal.clientes = fusionarArrays(estadoLocal.clientes, datosNube.clientes);
             estadoLocal.documentos = fusionarArrays(estadoLocal.documentos, datosNube.documentos);
-            estadoLocal.gastos = fusionarArrays(estadoLocal.gastos, datosNube.gastos);
-            estadoLocal.notas = fusionarArrays(estadoLocal.notas || [], datosNube.notas || []);
+            estadoLocal.gastos = fusionarArraysProtegiendoImagenes(estadoLocal.gastos, datosNube.gastos, ['imagenAdjunta', 'imagenBase64']);
+            estadoLocal.notas = fusionarArraysProtegiendoImagenes(estadoLocal.notas || [], datosNube.notas || [], ['croquis']);
             const tarifarioFinal = fusionarArrays(
                 estadoLocal.catalogoPrecios || estadoLocal.tarifario || [],
                 tarifarioRemoto
@@ -502,7 +565,7 @@
         cancelarEscucha = docRef.onSnapshot(snapshot => {
             if (codigoEscuchado !== syncCode || !snapshot.exists) return;
             const datosNube = snapshot.data() || {};
-            console.log('📥 [SYNC] ¡Cambio detectado en la nube!', datosNube);
+            console.log('📥 [SYNC] ¡Cambio detectado en la nube!', limpiarImagenesParaNube(datosNube));
             if (snapshot.metadata && snapshot.metadata.hasPendingWrites) {
                 console.log('[SYNC] Snapshot ignorado: todavía tiene escrituras locales pendientes.');
                 return;
@@ -602,7 +665,7 @@
 
         // --- FASE 3: PUSH (Enviar a la nube) ---
         const estadoParaNube = limpiarUndefined({
-            ...construirPayloadNube(estadoLocal),
+            ...limpiarImagenesParaNube(construirPayloadNube(estadoLocal)),
             _lastSyncBy: clienteSyncId,
             _lastSync: Date.now()
         });

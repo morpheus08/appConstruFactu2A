@@ -97,11 +97,13 @@
           
           const logoBox = document.getElementById('menu-logo-box');
           logoBox.replaceChildren();
-          if (esImagenDataUrlValida(state.empresa.logo)) {
+          if (typeof state.empresa.logo === 'string' && state.empresa.logo) {
             const imagen = document.createElement('img');
             imagen.className = 'w-full h-full object-cover';
             imagen.alt = `Logotipo de ${state.empresa.nombre || 'la empresa'}`;
+            imagen.setAttribute('onerror', "this.style.display='none'");
             imagen.onerror = () => {
+              imagen.style.display = 'none';
               logoBox.textContent = state.empresa.nombre || 'CF';
             };
             imagen.src = state.empresa.logo;
@@ -676,6 +678,7 @@
     }
 
     function renderNotas() {
+      console.log("Estado de las notas al renderizar:", ConstruFactu.Store.state.notas);
       const cont = document.getElementById('lista-notas');
       if (!cont) return;
 
@@ -693,8 +696,7 @@
         const clienteNombre = obtenerNombreClienteNota(nota.clienteId);
         const obraTexto = nota.obra ? nota.obra : 'Sin obra / referencia';
         const extracto = obtenerExtractoNota(nota.texto);
-        const tieneCroquis = esCroquisValido(nota.croquis);
-        if (!tieneCroquis) nota.croquis = null;
+        const tieneCroquis = typeof nota.croquis === 'string' && nota.croquis.length > 0;
 
         return `
           <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
@@ -706,7 +708,7 @@
                 <p class="text-xs text-slate-600 pt-1 break-words">${escapeHTML(extracto)}</p>
               </div>
               ${tieneCroquis ? `
-                <img src="${nota.croquis}" alt="Miniatura del croquis" class="w-20 h-16 rounded-xl border border-slate-200 object-contain bg-slate-50 shrink-0">
+                <img src="${escapeHTML(nota.croquis)}" alt="Miniatura del croquis" onerror="this.style.display='none'" class="w-20 h-16 rounded-xl border border-slate-200 object-contain bg-slate-50 shrink-0">
               ` : ''}
             </div>
 
@@ -882,16 +884,6 @@
       ctx.restore();
     }
 
-    function obtenerCroquisCanvas(canvas) {
-      const contexto = canvas.getContext('2d');
-      if (!contexto) return null;
-      const pixeles = contexto.getImageData(0, 0, canvas.width, canvas.height).data;
-      for (let i = 3; i < pixeles.length; i += 4) {
-        if (pixeles[i] !== 0) return canvas.toDataURL('image/png');
-      }
-      return null;
-    }
-
     function obtenerNotaDelFormulario() {
       const canvas = document.getElementById('nota-canvas');
       return {
@@ -900,32 +892,33 @@
         clienteId: document.getElementById('nota-cliente').value,
         obra: document.getElementById('nota-obra').value.trim(),
         texto: document.getElementById('nota-texto').value.trim(),
-        croquis: obtenerCroquisCanvas(canvas)
+        croquis: canvas.toDataURL('image/png')
       };
     }
 
     async function guardarNota() {
-      const datos = obtenerNotaDelFormulario();
+      const nota = obtenerNotaDelFormulario();
       const notas = ConstruFactu.Store.state.notas || (ConstruFactu.Store.state.notas = []);
       const ahora = Date.now();
-      const idx = datos.id ? notas.findIndex(n => n.id === datos.id) : -1;
+      const idx = nota.id ? notas.findIndex(n => n.id === nota.id) : -1;
       const copiaPrevia = JSON.parse(JSON.stringify(notas));
 
       if (idx !== -1) {
         notas[idx] = {
           ...notas[idx],
-          ...datos,
+          ...nota,
           updatedAt: ahora
         };
       } else {
         notas.unshift({
-          ...datos,
-          id: datos.id || ('n' + ahora.toString(36) + Math.random().toString(36).slice(2, 8)),
+          ...nota,
+          id: nota.id || ('n' + ahora.toString(36) + Math.random().toString(36).slice(2, 8)),
           createdAt: ahora,
           updatedAt: ahora
         });
       }
 
+      console.log("Datos de la nota a guardar:", nota);
       if (!(await ConstruFactu.Store.save())) {
         ConstruFactu.Store.state.notas = copiaPrevia;
         avisar('No se pudo guardar la nota. Comprueba el almacenamiento y vuelve a intentarlo.', { tipo: 'error' });
@@ -1016,17 +1009,12 @@
       );
     }
 
-    function esImagenDataUrlValida(dataUrl) {
-      return typeof dataUrl === 'string' &&
-        /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(dataUrl);
-    }
-
     function renderizarPreviewLogoEmpresa(logo) {
       const contenedor = document.getElementById('logo-preview-container');
       if (!contenedor) return;
       contenedor.replaceChildren();
 
-      if (typeof logo !== 'string' || !logo.startsWith('data:image/')) {
+      if (typeof logo !== 'string' || !logo) {
         contenedor.textContent = 'Ningún archivo seleccionado';
         return;
       }
@@ -1034,8 +1022,11 @@
       const imagen = document.createElement('img');
       imagen.src = logo;
       imagen.alt = 'Logo actual de la empresa';
+      imagen.setAttribute('onerror', "this.style.display='none'");
+      imagen.onerror = () => {
+        imagen.style.display = 'none';
+      };
       imagen.style.cssText = 'max-height: 40px; max-width: 150px; object-fit: contain; vertical-align: middle;';
-      imagen.onerror = () => renderizarPreviewLogoEmpresa('');
       contenedor.append(imagen);
 
       const etiqueta = document.createElement('span');
@@ -1147,18 +1138,24 @@
     function cargarLogoEmpresa(input) {
       if (input.files && input.files[0]) {
         const archivo = input.files[0];
-        if (archivo.size > 50000) {
-          avisar('El logo es demasiado grande. Por favor, usa una imagen de menos de 50 KB para evitar problemas de sincronización.');
-          return;
-        }
 
         const reader = new FileReader();
-        reader.onload = function(e) {
+        reader.onload = async function(e) {
           const logo = e.target && typeof e.target.result === 'string' ? e.target.result : '';
-          ConstruFactu.Store.state.empresa.logo = logo;
-          ConstruFactu.Store.state.empresa.updatedAt = Date.now();
+          const empresa = ConstruFactu.Store.state.empresa;
+          empresa.logo = logo;
+          empresa.updatedAt = Date.now();
           renderizarPreviewLogoEmpresa(logo);
-          avisar('Logotipo cargado correctamente. Guarda los datos para consolidar.');
+          console.log("Logo guardado:", empresa.logo);
+          try {
+            if (!(await ConstruFactu.Store.save())) {
+              avisar('No se pudo guardar el logotipo. Comprueba el almacenamiento y vuelve a intentarlo.', { tipo: 'error' });
+              return;
+            }
+            avisar('Logotipo guardado correctamente.');
+          } catch (error) {
+            avisar(error && error.message ? error.message : 'No se pudo guardar el logotipo.', { tipo: 'error' });
+          }
         };
         reader.onerror = function() {
           avisar('No se pudo leer el archivo del logotipo.', { tipo: 'error' });
@@ -1617,19 +1614,17 @@
     function renderLogoEmpresaLogin() {
       const contenedor = document.getElementById('login-brand-empresa');
       const empresa = (ConstruFactu.Store.state || {}).empresa || {};
+      console.log("¿Logo en estado local?", !!empresa.logo);
       if (contenedor) {
         contenedor.replaceChildren();
-        if (esImagenDataUrlValida(empresa.logo)) {
+        if (typeof empresa.logo === 'string' && empresa.logo) {
           const img = document.createElement('img');
           img.src = empresa.logo;
           img.alt = empresa.nombre || 'Logo de la empresa';
           img.style.cssText = 'max-width: 380px; width: 100%; height: auto; margin: 20px 0;';
+          img.setAttribute('onerror', "this.style.display='none'");
           img.onerror = () => {
-            contenedor.replaceChildren();
-            const nombre = document.createElement('div');
-            nombre.className = 'text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 my-5';
-            nombre.textContent = empresa.nombre || 'ConstruFactu';
-            contenedor.appendChild(nombre);
+            img.style.display = 'none';
           };
           contenedor.appendChild(img);
         } else {

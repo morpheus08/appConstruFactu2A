@@ -27,11 +27,12 @@ function verPDFDocumento(id) {
 
       const leftHead = document.createElement('div');
       leftHead.className = 'flex items-center gap-4';
-      if (esImagenDataUrlValida(empresa.logo)) {
+      if (typeof empresa.logo === 'string' && empresa.logo) {
         const img = document.createElement('img');
         img.src = empresa.logo;
         img.alt = `Logotipo de ${empresa.nombre || 'la empresa'}`;
         img.className = 'w-14 h-14 object-cover rounded-xl border';
+        img.setAttribute('onerror', "this.style.display='none'");
         img.onerror = () => img.remove();
         leftHead.appendChild(img);
       }
@@ -155,14 +156,21 @@ function verPDFDocumento(id) {
     }
     function prepararLogo(src) {                                // data URL de imagen → PNG ≤256 px, aplanado sobre blanco, con su proporción
       return new Promise(res => {
-        if (!esImagenDataUrlValida(src)) return res(null);
+        if (typeof src !== 'string' || !src.startsWith('data:image/')) return res(null);
         const im = new Image();
         im.onload = () => {
-          const k = Math.min(1, 256 / Math.max(im.naturalWidth, im.naturalHeight, 1)), c = document.createElement('canvas');
-          c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
-          const g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height);   // aplana la transparencia (evita bordes oscuros)
-          g.drawImage(im, 0, 0, c.width, c.height);
-          res({ data: c.toDataURL('image/png'), w: c.width, h: c.height });
+          try {
+            const k = Math.min(1, 256 / Math.max(im.naturalWidth, im.naturalHeight, 1)), c = document.createElement('canvas');
+            c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+            const g = c.getContext('2d');
+            if (!g) return res(null);
+            g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height);   // aplana la transparencia (evita bordes oscuros)
+            g.drawImage(im, 0, 0, c.width, c.height);
+            res({ data: c.toDataURL('image/png'), w: c.width, h: c.height });
+          } catch (error) {
+            console.warn('[PDF] No se pudo preparar el logotipo:', error);
+            res(null);
+          }
         };
         im.onerror = () => res(null); im.src = src;
       });
