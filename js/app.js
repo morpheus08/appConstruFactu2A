@@ -96,10 +96,18 @@
           document.getElementById('badge-tarifario').textContent = `${tarifarioActivo.length} partidas`;
           
           const logoBox = document.getElementById('menu-logo-box');
-          if (state.empresa.logo) {
-            logoBox.innerHTML = `<img src="${/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(state.empresa.logo) ? state.empresa.logo : ''}" class="w-full h-full object-cover">`;
+          logoBox.replaceChildren();
+          if (esImagenDataUrlValida(state.empresa.logo)) {
+            const imagen = document.createElement('img');
+            imagen.className = 'w-full h-full object-cover';
+            imagen.alt = `Logotipo de ${state.empresa.nombre || 'la empresa'}`;
+            imagen.onerror = () => {
+              logoBox.textContent = state.empresa.nombre || 'CF';
+            };
+            imagen.src = state.empresa.logo;
+            logoBox.appendChild(imagen);
           } else {
-            logoBox.textContent = 'CF';
+            logoBox.textContent = state.empresa.nombre || 'CF';
           }
         },
         actualizarBadgeSincronizacion() {
@@ -316,6 +324,10 @@
         }
       }));
     })();
+
+    window.addEventListener('construfactu:verifactu-sin-firma', () => {
+      avisar('Factura emitida sin firma. Carga un certificado en Ajustes para firmar automáticamente.', { tipo: 'aviso' });
+    });
 
     // Botón "atrás" del móvil/navegador: vuelve a la vista anterior y cierra visor PDF y ventanas emergentes.
     window.addEventListener('popstate', (event) => {
@@ -682,6 +694,7 @@
         const obraTexto = nota.obra ? nota.obra : 'Sin obra / referencia';
         const extracto = obtenerExtractoNota(nota.texto);
         const tieneCroquis = esCroquisValido(nota.croquis);
+        if (!tieneCroquis) nota.croquis = null;
 
         return `
           <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
@@ -869,14 +882,25 @@
       ctx.restore();
     }
 
+    function obtenerCroquisCanvas(canvas) {
+      const contexto = canvas.getContext('2d');
+      if (!contexto) return null;
+      const pixeles = contexto.getImageData(0, 0, canvas.width, canvas.height).data;
+      for (let i = 3; i < pixeles.length; i += 4) {
+        if (pixeles[i] !== 0) return canvas.toDataURL('image/png');
+      }
+      return null;
+    }
+
     function obtenerNotaDelFormulario() {
+      const canvas = document.getElementById('nota-canvas');
       return {
         id: document.getElementById('nota-id').value.trim(),
         fecha: document.getElementById('nota-fecha').value,
         clienteId: document.getElementById('nota-cliente').value,
         obra: document.getElementById('nota-obra').value.trim(),
         texto: document.getElementById('nota-texto').value.trim(),
-        croquis: document.getElementById('nota-canvas').toDataURL('image/png')
+        croquis: obtenerCroquisCanvas(canvas)
       };
     }
 
@@ -992,6 +1016,11 @@
       );
     }
 
+    function esImagenDataUrlValida(dataUrl) {
+      return typeof dataUrl === 'string' &&
+        /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(dataUrl);
+    }
+
     function renderizarPreviewLogoEmpresa(logo) {
       const contenedor = document.getElementById('logo-preview-container');
       if (!contenedor) return;
@@ -1033,7 +1062,87 @@
       document.getElementById('cfg-iban').value = state.empresa.iban || '';
       ['cfg-pin-actual', 'cfg-pin-nuevo'].forEach(i => document.getElementById(i).value = '');
       document.getElementById('cfg-frecuencia').value = state.empresa.frecuenciaRecordatorio || '7';
+      actualizarEstadoCertificadoVerifactu();
     }
+
+    function estaVerifactuHabilitado() {
+      if (typeof VERIFACTU_ENABLED !== 'undefined') return VERIFACTU_ENABLED === true;
+      return window.VERIFACTU_ENABLED === true ||
+        ConstruFactu.Store.state.VERIFACTU_ENABLED === true;
+    }
+
+    function actualizarEstadoCertificadoVerifactu() {
+      const seccion = document.getElementById('cfg-xades-section');
+      const estado = document.getElementById('cfg-xades-status');
+      const botonQuitar = document.getElementById('cfg-xades-remove');
+      if (!seccion || !estado) return;
+
+      const habilitado = estaVerifactuHabilitado();
+      seccion.classList.toggle('hidden', !habilitado);
+      if (!habilitado) return;
+
+      const signer = window.XadesSigner;
+      if (!signer || typeof signer.tieneCertificado !== 'function') {
+        estado.textContent = 'El módulo de certificados no está disponible.';
+        estado.className = 'rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-700';
+        if (botonQuitar) botonQuitar.disabled = true;
+        return;
+      }
+
+      const tieneCertificado = signer.tieneCertificado();
+      const info = tieneCertificado && typeof signer.getInfoCertificado === 'function'
+        ? signer.getInfoCertificado()
+        : null;
+      if (!tieneCertificado || !info) {
+        estado.textContent = 'Sin certificado';
+        estado.className = 'rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs font-semibold text-slate-700';
+      } else {
+        const identidad = info.cn || info.titular || 'Titular no identificado';
+        const fecha = info.validoHasta && !Number.isNaN(Date.parse(info.validoHasta))
+          ? new Date(info.validoHasta).toLocaleDateString('es-ES')
+          : 'fecha no disponible';
+        estado.textContent = info.caducado
+          ? `Certificado cargado: ${identidad} — CADUCADO el ${fecha}`
+          : `Certificado cargado: ${identidad} — válido hasta ${fecha}`;
+        estado.className = info.caducado
+          ? 'rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-700'
+          : 'rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-800';
+      }
+      if (botonQuitar) botonQuitar.disabled = !tieneCertificado;
+    }
+
+    function cargarCertificadoVerifactu() {
+      const signer = window.XadesSigner;
+      if (!signer || typeof signer.abrirModalCargaCertificado !== 'function') {
+        avisar('No está disponible el módulo para cargar certificados digitales.', { tipo: 'error' });
+        return;
+      }
+      try {
+        signer.abrirModalCargaCertificado(resultado => {
+          actualizarEstadoCertificadoVerifactu();
+          if (resultado && resultado.ok) {
+            avisar('Certificado cargado en memoria correctamente.');
+          } else if (resultado && !resultado.cancelled) {
+            avisar(resultado.error || 'No se pudo cargar el certificado digital.', { tipo: 'error' });
+          }
+        });
+      } catch (error) {
+        avisar(error && error.message ? error.message : 'No se pudo abrir la carga del certificado.', { tipo: 'error' });
+      }
+    }
+
+    function quitarCertificadoVerifactu() {
+      const signer = window.XadesSigner;
+      if (!signer || typeof signer.limpiarCertificado !== 'function') {
+        avisar('No está disponible el módulo para quitar el certificado digital.', { tipo: 'error' });
+        return;
+      }
+      signer.limpiarCertificado();
+      actualizarEstadoCertificadoVerifactu();
+      avisar('Certificado quitado de la memoria.');
+    }
+    window.cargarCertificadoVerifactu = cargarCertificadoVerifactu;
+    window.quitarCertificadoVerifactu = quitarCertificadoVerifactu;
 
     function cargarLogoEmpresa(input) {
       if (input.files && input.files[0]) {
@@ -1510,7 +1619,7 @@
       const empresa = (ConstruFactu.Store.state || {}).empresa || {};
       if (contenedor) {
         contenedor.replaceChildren();
-        if (typeof empresa.logo === 'string' && empresa.logo.startsWith('data:image/')) {
+        if (esImagenDataUrlValida(empresa.logo)) {
           const img = document.createElement('img');
           img.src = empresa.logo;
           img.alt = empresa.nombre || 'Logo de la empresa';
@@ -1523,10 +1632,12 @@
             contenedor.appendChild(nombre);
           };
           contenedor.appendChild(img);
-        } else if (typeof empresa.nombre === 'string' && empresa.nombre.trim()) {
+        } else {
           const nombre = document.createElement('div');
           nombre.className = 'text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 my-5';
-          nombre.textContent = empresa.nombre.trim();
+          nombre.textContent = typeof empresa.nombre === 'string' && empresa.nombre.trim()
+            ? empresa.nombre.trim()
+            : 'ConstruFactu';
           contenedor.appendChild(nombre);
         }
       }

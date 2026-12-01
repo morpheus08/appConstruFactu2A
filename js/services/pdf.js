@@ -27,10 +27,12 @@ function verPDFDocumento(id) {
 
       const leftHead = document.createElement('div');
       leftHead.className = 'flex items-center gap-4';
-      if (empresa.logo) {
+      if (esImagenDataUrlValida(empresa.logo)) {
         const img = document.createElement('img');
         img.src = empresa.logo;
+        img.alt = `Logotipo de ${empresa.nombre || 'la empresa'}`;
         img.className = 'w-14 h-14 object-cover rounded-xl border';
+        img.onerror = () => img.remove();
         leftHead.appendChild(img);
       }
       const titleInfo = document.createElement('div');
@@ -148,9 +150,12 @@ function verPDFDocumento(id) {
     function pdfTxt(v) {
       return String(v == null ? '' : v).replace(/\r\n?/g, '\n').replace(/\t/g, ' ').replace(/[^\n\x20-\x7E\xA0-\xFF€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]/g, '?');
     }
+    function esImagenDataUrlValida(src) {
+      return typeof src === 'string' && /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(src);
+    }
     function prepararLogo(src) {                                // data URL de imagen → PNG ≤256 px, aplanado sobre blanco, con su proporción
       return new Promise(res => {
-        if (!/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(src || '')) return res(null);
+        if (!esImagenDataUrlValida(src)) return res(null);
         const im = new Image();
         im.onload = () => {
           const k = Math.min(1, 256 / Math.max(im.naturalWidth, im.naturalHeight, 1)), c = document.createElement('canvas');
@@ -377,7 +382,7 @@ function verPDFDocumento(id) {
 
       if (y + 8 + 133.5 > MAX_Y) siguientePagina();
       tituloSeccion('CROQUIS');
-      if (nota.croquis) {
+      if (esImagenDataUrlValida(nota.croquis)) {
         const anchoCroquis = W;
         const altoCroquis = anchoCroquis * 600 / 800;
         if (y + altoCroquis + 3 > MAX_Y) siguientePagina();

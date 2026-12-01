@@ -1,0 +1,9 @@
+name = "construfactu-verifactu-gateway"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+# Sube el certificado cliente con `wrangler mtls-certificate upload` y sustituye
+# el identificador de ejemplo por el certificate_id devuelto por Cloudflare.
+[[mtls_certificates]]
+binding = "MY_CERT"
+certificate_id = "REEMPLAZAR_CON_CERTIFICATE_ID"

@@ -112,11 +112,14 @@
           const St = ConstruFactu.Store;
           const st = St.state;
           const doc = st.documentos.find(d => d.id === docId);
+          const verifactuHabilitado = typeof VERIFACTU_ENABLED !== 'undefined'
+            ? VERIFACTU_ENABLED === true
+            : window.VERIFACTU_ENABLED === true || st.VERIFACTU_ENABLED === true;
           try {
             if (!doc) throw new Error('Documento no encontrado.');
             if (doc.estado === 'Oficial') return doc;           // idempotente: nunca se emite dos veces
             const clienteObj = st.clientes.find(c => c.id === doc.clienteId);
-            if (st.VERIFACTU_ENABLED === true && (!clienteObj || !clienteObj.nif || clienteObj.nif.trim() === '')) {
+            if (verifactuHabilitado && (!clienteObj || !clienteObj.nif || clienteObj.nif.trim() === '')) {
               throw new Error('El cliente seleccionado no tiene NIF. Complete los datos fiscales del cliente antes de emitir una factura oficial.');
             }
             if (doc.tipo !== 'factura' && doc.tipo !== 'rectificativa') throw new Error('Solo se pueden emitir facturas o rectificativas.');
@@ -145,17 +148,59 @@
             };
             registro.huella = await this.sha256(this.cadena(registro));
 
-            // Generar el XML oficial de la AEAT
-            registro.xml = CF.VerifactuXML.generarRegistroAlta({ ...doc, numero: registro.numero }, st.empresa, clienteObj, registro);
+            // El hash v0.1.2 se conserva: se calcula sobre la cadena de datos antes de crear o firmar el XML.
+            const xmlOriginal = CF.VerifactuXML.generarRegistroAlta(
+              { ...doc, numero: registro.numero },
+              st.empresa,
+              clienteObj,
+              registro
+            );
+            registro.xmlOriginal = xmlOriginal;
+            registro.xml = xmlOriginal;
+            registro.firmado = false;
+
+            const signer = window.XadesSigner || CF.XadesSigner;
+            if (
+              verifactuHabilitado &&
+              signer &&
+              typeof signer.tieneCertificado === 'function' &&
+              signer.tieneCertificado()
+            ) {
+              const xmlFirmado = await signer.firmarXml(xmlOriginal);
+              if (typeof xmlFirmado !== 'string' || !xmlFirmado.includes('<ds:Signature')) {
+                throw new Error('El firmador no devolvió un XML con la etiqueta <ds:Signature>.');
+              }
+              registro.xml = xmlFirmado;
+              registro.firmado = true;
+            }
 
             // Estado previo para rollback si el guardado falla
             const antes = {
               numero: doc.numero, estado: doc.estado, hash: doc.hashVerifactu, fhr: doc.fechaHoraRegistro,
+              teniaXml: Object.prototype.hasOwnProperty.call(doc, 'xmlVerifactu'), xml: doc.xmlVerifactu,
               ultimo: st.ultimoHashVerifactu, cont: contPrev, tenia: serie in st.contadoresVerifactu,
               contadorUpdatedAt: st.contadoresVerifactuUpdatedAt, logUpdatedAt: st.verifactuLogUpdatedAt
             };
+            const restaurarAntes = () => {
+              st.verifactuLog.pop();
+              doc.numero = antes.numero;
+              doc.estado = antes.estado;
+              doc.hashVerifactu = antes.hash;
+              doc.fechaHoraRegistro = antes.fhr;
+              if (antes.teniaXml) doc.xmlVerifactu = antes.xml;
+              else delete doc.xmlVerifactu;
+              st.ultimoHashVerifactu = antes.ultimo;
+              if (antes.tenia) st.contadoresVerifactu[serie] = antes.cont;
+              else delete st.contadoresVerifactu[serie];
+              st.contadoresVerifactuUpdatedAt = antes.contadorUpdatedAt;
+              st.verifactuLogUpdatedAt = antes.logUpdatedAt;
+            };
             const actualizadoEn = Date.now();
-            doc.numero = numero; doc.estado = 'Oficial'; doc.hashVerifactu = registro.huella; doc.fechaHoraRegistro = registro.fechaHoraRegistro;
+            doc.numero = numero;
+            doc.estado = 'Oficial';
+            doc.hashVerifactu = registro.huella;
+            doc.fechaHoraRegistro = registro.fechaHoraRegistro;
+            doc.xmlVerifactu = registro.xml;
             st.verifactuLog = st.verifactuLog || [];
             st.verifactuLog.push(registro);
             st.ultimoHashVerifactu = registro.huella;
@@ -163,14 +208,20 @@
             st.contadoresVerifactuUpdatedAt = actualizadoEn;
             st.verifactuLogUpdatedAt = actualizadoEn;
 
-            if (!(await St.save())) {
-              st.verifactuLog.pop();
-              doc.numero = antes.numero; doc.estado = antes.estado; doc.hashVerifactu = antes.hash; doc.fechaHoraRegistro = antes.fhr;
-              st.ultimoHashVerifactu = antes.ultimo;
-              if (antes.tenia) st.contadoresVerifactu[serie] = antes.cont; else delete st.contadoresVerifactu[serie];
-              st.contadoresVerifactuUpdatedAt = antes.contadorUpdatedAt;
-              st.verifactuLogUpdatedAt = antes.logUpdatedAt;
+            let guardado;
+            try {
+              guardado = await St.save();
+            } catch (error) {
+              restaurarAntes();
+              const detalle = error && error.message ? error.message : String(error);
+              throw new Error('No se pudo guardar el registro. La factura NO se ha emitido. ' + detalle);
+            }
+            if (!guardado) {
+              restaurarAntes();
               throw new Error('No se pudo guardar el registro. La factura NO se ha emitido.');
+            }
+            if (!registro.firmado) {
+              window.dispatchEvent(new CustomEvent('construfactu:verifactu-sin-firma'));
             }
             return doc;
           } finally { this._emitiendo = false; }
