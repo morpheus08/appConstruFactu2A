@@ -147,7 +147,8 @@
               </ds:Transforms>
               <ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"></ds:DigestMethod>
               <ds:DigestValue>${digestValue}</ds:DigestValue>
-            </ds:SignedInfo>
+            </ds:Reference>
+          </ds:SignedInfo>
         `.replace(/>\s+</g, '><').trim();
 
         const md2 = forge.md.sha256.create();
@@ -168,7 +169,7 @@
           </ds:Signature>
         `.replace(/>\s+</g, '><').trim();
 
-        return xmlString.replace('</RegistroAlta>', `${signatureBlock}</RegistroAlta>`).replace(/\s+/g, ' ').trim();
+        return xmlString.replace('</RegistroFactura>', `${signatureBlock}</RegistroFactura>`).replace(/\s+/g, ' ').trim();
       } catch (error) {
         throw new Error('No se pudo firmar el XML: ' + error.message);
       }
