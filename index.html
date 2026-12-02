@@ -774,21 +774,6 @@
         </div>
       </details>
 
-      <!-- CERTIFICADO DIGITAL: se muestra solo si VERIFACTU_ENABLED está activo -->
-      <section id="cfg-xades-section" class="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div class="space-y-3 px-4 py-4 sm:px-5">
-          <div>
-            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">Certificado Digital (VERI*FACTU)</h3>
-            <p class="mt-1 text-xs text-slate-500">El certificado se mantiene únicamente en memoria y tendrás que volver a cargarlo al abrir la aplicación.</p>
-          </div>
-          <div id="cfg-xades-status" role="status" aria-live="polite" class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs font-semibold text-slate-700">Sin certificado</div>
-          <div class="grid gap-2 sm:grid-cols-2">
-            <button type="button" data-click="cargarCertificadoVerifactu" class="w-full rounded-xl bg-slate-900 px-4 py-3 text-xs font-bold text-white">Cargar certificado (.pfx/.p12)</button>
-            <button type="button" id="cfg-xades-remove" data-click="quitarCertificadoVerifactu" class="w-full rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-bold text-rose-700">Quitar certificado</button>
-          </div>
-        </div>
-      </section>
-
       <!-- 3. COPIA DE SEGURIDAD -->
       <details id="cfg-backup-accordion" class="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <summary class="flex cursor-pointer list-none select-none items-center justify-between gap-3 bg-white px-4 py-4 sm:px-5">
@@ -825,6 +810,15 @@
           <div class="space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/40 p-4">
             <div class="border-b pb-2 text-xs font-extrabold uppercase tracking-wider text-indigo-900">🛡️ Copia de Seguridad Fiscal (Verifactu)</div>
             <p class="text-xs text-slate-600">Guarda o restaura los registros y documentos oficiales de Veri*factu.</p>
+            <section id="cfg-xades-section" class="hidden space-y-3 rounded-xl border border-slate-200 bg-white p-3">
+              <div>
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">Certificado Digital (VERI*FACTU)</h3>
+                <p class="mt-1 text-xs text-slate-500">El certificado se mantiene únicamente en memoria y tendrás que volver a cargarlo al abrir la aplicación.</p>
+              </div>
+              <button type="button" data-click="cargarCertificadoVerifactu" class="w-full rounded-xl bg-slate-900 px-4 py-3 text-xs font-bold text-white">🔑 Cargar Certificado Digital (.pfx)</button>
+              <div id="cfg-xades-status" role="status" aria-live="polite" class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs font-semibold text-slate-700">Certificado no cargado</div>
+              <button type="button" id="cfg-xades-remove" data-click="quitarCertificadoVerifactu" class="w-full rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-bold text-rose-700">Quitar certificado</button>
+            </section>
             <button type="button" id="btn-exportar-backup" class="w-full rounded-xl bg-indigo-700 py-3 text-xs font-bold text-white shadow-sm">
               📥 Descargar Copia de Seguridad
             </button>

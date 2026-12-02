@@ -118,6 +118,15 @@
           try {
             if (!doc) throw new Error('Documento no encontrado.');
             if (doc.estado === 'Oficial') return doc;           // idempotente: nunca se emite dos veces
+            const signer = window.XadesSigner || CF.XadesSigner;
+            const tieneCertificado = signer && (
+              typeof signer.tieneCertificado === 'function'
+                ? signer.tieneCertificado()
+                : !!signer.certificadoActual
+            );
+            if (verifactuHabilitado && !tieneCertificado) {
+              throw new Error('Debes cargar tu certificado digital en Ajustes antes de emitir una factura oficial.');
+            }
             const clienteObj = st.clientes.find(c => c.id === doc.clienteId);
             if (verifactuHabilitado && (!clienteObj || !clienteObj.nif || clienteObj.nif.trim() === '')) {
               throw new Error('El cliente seleccionado no tiene NIF. Complete los datos fiscales del cliente antes de emitir una factura oficial.');
@@ -157,21 +166,26 @@
             );
             registro.xmlOriginal = xmlOriginal;
             registro.xml = xmlOriginal;
+            registro.xmlFirmado = null;
             registro.firmado = false;
 
-            const signer = window.XadesSigner || CF.XadesSigner;
-            if (
-              verifactuHabilitado &&
-              signer &&
-              typeof signer.tieneCertificado === 'function' &&
-              signer.tieneCertificado()
-            ) {
-              const xmlFirmado = await signer.firmarXml(xmlOriginal);
-              if (typeof xmlFirmado !== 'string' || !xmlFirmado.includes('<ds:Signature')) {
-                throw new Error('El firmador no devolvió un XML con la etiqueta <ds:Signature>.');
+            if (verifactuHabilitado) {
+              const firmarXml = signer.firmarXml || signer.firmarXML;
+              if (typeof firmarXml !== 'function') {
+                throw new Error('El módulo de certificados no dispone de una función de firma.');
               }
-              registro.xml = xmlFirmado;
-              registro.firmado = true;
+              try {
+                const xmlFirmado = await firmarXml.call(signer, xmlOriginal);
+                if (typeof xmlFirmado !== 'string' || !xmlFirmado.includes('<ds:Signature')) {
+                  throw new Error('El firmador no devolvió un XML con la etiqueta <ds:Signature>.');
+                }
+                registro.xmlFirmado = xmlFirmado;
+                registro.xml = xmlFirmado;
+                registro.firmado = true;
+              } catch (err) {
+                console.error('Error al firmar el XML:', err);
+                throw new Error('No se pudo firmar la factura. Revisa el certificado digital.');
+              }
             }
 
             // Estado previo para rollback si el guardado falla
