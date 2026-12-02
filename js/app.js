@@ -978,11 +978,20 @@
       ConstruFactu.UI.actualizarBadgesMenu();
     }
 
-    function abrirModalVerifactu() { document.getElementById('modal-verifactu').classList.remove('hidden'); }
+    function abrirModalVerifactu() {
+      const conVerifactu = estaVerifactuHabilitado();
+      document.getElementById('modal-verifactu-titulo').textContent = conVerifactu
+        ? 'Emitir Factura Oficial'
+        : 'Emitir Factura';
+      document.getElementById('modal-verifactu-descripcion').textContent = conVerifactu
+        ? 'Al confirmar, la factura quedará bloqueada y registrada en la cadena Veri*Factu. Para corregirla, deberás emitir una rectificativa.'
+        : 'Al confirmar, se asignará su número de factura y quedará emitida y bloqueada en tu registro de facturas. Para corregirla, deberás emitir una rectificativa.';
+      document.getElementById('modal-verifactu').classList.remove('hidden');
+    }
     function cerrarModalVerifactu() { document.getElementById('modal-verifactu').classList.add('hidden'); }
 
     async function confirmarEmisionVerifactu() {
-      const btn = document.querySelector('#modal-verifactu button[onclick*="confirmarEmision"]');
+      const btn = document.querySelector('#modal-verifactu [data-click="confirmarEmisionVerifactu"]');
       if (btn) btn.disabled = true;
       try {
         const doc = await guardarDocumento('silent');
@@ -997,6 +1006,7 @@
     }
 
     async function verificarIntegridadVerifactu() {
+      if (!estaVerifactuHabilitado()) return;
       const r = await ConstruFactu.VeriFactu.verificarCadena();
       if (r.ok) avisar(`✅ Cadena Veri*factu íntegra.\nRegistros verificados: ${r.total}`);
       else avisar(`⚠️ Se detectaron ${r.errores.length} incidencia(s):\n\n- ` + r.errores.slice(0, 10).join('\n- '));
@@ -1034,6 +1044,83 @@
       contenedor.append(etiqueta);
     }
 
+    function seleccionarPestanaAjustes(nombre) {
+      const pestañas = {
+        empresa: ['cfg-tab-btn-empresa', 'cfg-tab-empresa'],
+        nube: ['cfg-tab-btn-nube', 'cfg-tab-nube'],
+        sistema: ['cfg-tab-btn-sistema', 'cfg-tab-sistema'],
+        admin: ['cfg-tab-btn-admin', 'cfg-tab-admin']
+      };
+      if (!Object.prototype.hasOwnProperty.call(pestañas, nombre)) {
+        console.warn('[Ajustes] Pestaña desconocida:', nombre);
+        return;
+      }
+
+      Object.entries(pestañas).forEach(([clave, ids]) => {
+        const boton = document.getElementById(ids[0]);
+        const panel = document.getElementById(ids[1]);
+        if (!boton || !panel) {
+          console.error('[Ajustes] Falta el botón o panel de la pestaña:', clave);
+          return;
+        }
+        const activa = clave === nombre;
+        boton.setAttribute('aria-selected', String(activa));
+        boton.className = activa
+          ? 'min-w-0 rounded-lg bg-white px-1 py-2.5 text-[10px] font-extrabold leading-tight text-indigo-700 shadow-sm transition sm:px-2 sm:text-xs'
+          : 'min-w-0 rounded-lg px-1 py-2.5 text-[10px] font-extrabold leading-tight text-slate-600 transition hover:bg-white/60 sm:px-2 sm:text-xs';
+        panel.classList.toggle('hidden', !activa);
+      });
+    }
+
+    function actualizarEstadoModoDesarrollador(mensaje, tipo) {
+      const estado = document.getElementById('cfg-dev-status');
+      if (!estado) return;
+      if (mensaje) {
+        estado.textContent = mensaje;
+      } else {
+        estado.textContent = ConstruFactu.Store.state.VERIFACTU_ENABLED === true
+          ? 'Modo Verifactu Activado.'
+          : 'Veri*Factu desactivado.';
+      }
+      estado.className = tipo === 'error'
+        ? 'text-xs font-semibold text-rose-700'
+        : tipo === 'exito'
+          ? 'text-xs font-semibold text-emerald-700'
+          : 'text-xs font-semibold text-slate-600';
+    }
+
+    async function activarModoDesarrollador() {
+      const input = document.getElementById('cfg-dev-code');
+      if (!input) {
+        avisar('No se encontró el campo del código de activación.', { tipo: 'error' });
+        return;
+      }
+      if (input.value !== 'CF-VIP-2026') {
+        actualizarEstadoModoDesarrollador('Código incorrecto.', 'error');
+        avisar('El código de activación no es válido.', { tipo: 'error' });
+        return;
+      }
+
+      const store = ConstruFactu.Store;
+      try {
+        await store.setVerifactuEnabled(true);
+        input.value = '';
+        actualizarEstadoModoDesarrollador('Modo Verifactu Activado.', 'exito');
+        actualizarEstadoCertificadoVerifactu();
+        seleccionarPestanaAjustes('nube');
+        avisar('Modo Verifactu Activado.');
+      } catch (error) {
+        const mensaje = error && error.message
+          ? error.message
+          : 'No se pudo activar el modo Verifactu.';
+        actualizarEstadoModoDesarrollador(mensaje, 'error');
+        avisar(mensaje, { tipo: 'error' });
+      }
+    }
+
+    window.seleccionarPestanaAjustes = seleccionarPestanaAjustes;
+    window.activarModoDesarrollador = activarModoDesarrollador;
+
     function cargarVistaConfig() {
       const state = ConstruFactu.Store.state;
       document.getElementById('cfg-nombre').value = state.empresa.nombre;
@@ -1054,23 +1141,47 @@
       ['cfg-pin-actual', 'cfg-pin-nuevo'].forEach(i => document.getElementById(i).value = '');
       document.getElementById('cfg-frecuencia').value = state.empresa.frecuenciaRecordatorio || '7';
       actualizarEstadoCertificadoVerifactu();
+      actualizarEstadoModoDesarrollador();
     }
 
     function estaVerifactuHabilitado() {
-      if (typeof VERIFACTU_ENABLED !== 'undefined') return VERIFACTU_ENABLED === true;
-      return window.VERIFACTU_ENABLED === true ||
-        ConstruFactu.Store.state.VERIFACTU_ENABLED === true;
+      return ConstruFactu.Store.state.VERIFACTU_ENABLED === true;
     }
 
     function actualizarEstadoCertificadoVerifactu() {
-      const seccion = document.getElementById('cfg-xades-section');
+      const habilitado = estaVerifactuHabilitado();
+      const copiaFiscal = document.getElementById('cfg-verifactu-backup');
+      const botonVerificar = document.getElementById('btn-verificar-integridad-verifactu');
+      const modal = document.getElementById('modal-verifactu');
+      if (copiaFiscal) copiaFiscal.classList.toggle('hidden', !habilitado);
+      if (botonVerificar) botonVerificar.classList.toggle('hidden', !habilitado);
+      if (!habilitado) {
+        const seccion = document.getElementById('cfg-xades-section');
+        if (seccion) seccion.remove();
+        if (modal) modal.classList.add('hidden');
+        return;
+      }
+
+      if (window.ConstruFactu.Store.state.VERIFACTU_ENABLED === true) {
+        let seccion = document.getElementById('cfg-xades-section');
+        if (!seccion) {
+          const plantilla = document.getElementById('cfg-xades-template');
+          const contenedor = document.getElementById('cfg-xades-container');
+          if (!plantilla || !contenedor) {
+            console.error('[Ajustes] No se encontró la plantilla de carga del certificado.');
+            return;
+          }
+          contenedor.appendChild(plantilla.content.cloneNode(true));
+          seccion = document.getElementById('cfg-xades-section');
+        }
+      }
+
       const estado = document.getElementById('cfg-xades-status');
       const botonQuitar = document.getElementById('cfg-xades-remove');
-      if (!seccion || !estado) return;
-
-      const habilitado = estaVerifactuHabilitado();
-      seccion.classList.toggle('hidden', !habilitado);
-      if (!habilitado) return;
+      if (!estado) {
+        console.error('[Ajustes] No se encontró el indicador del certificado.');
+        return;
+      }
 
       const signer = window.XadesSigner;
       if (!signer || typeof signer.tieneCertificado !== 'function') {
@@ -1103,6 +1214,10 @@
     }
 
     function cargarCertificadoVerifactu() {
+      if (!estaVerifactuHabilitado()) {
+        avisar('Veri*Factu está desactivado.', { tipo: 'error' });
+        return;
+      }
       const signer = window.XadesSigner;
       if (!signer || typeof signer.abrirModalCargaCertificado !== 'function') {
         avisar('No está disponible el módulo para cargar certificados digitales.', { tipo: 'error' });
@@ -1206,14 +1321,14 @@
       const serieAnterior = state.empresa.serie;
       const serieActual = serieAnterior || 'F2026';
       const siguienteNumeroAnterior = (Number(state.contadoresVerifactu[serieActual]) || 0) + 1;
-      const existenFacturasOficiales = (state.documentos || []).some(doc =>
-        doc.tipo === 'factura' && doc.estado === 'Oficial'
+      const existenFacturasEmitidas = (state.documentos || []).some(doc =>
+        doc.tipo === 'factura' && ConstruFactu.Documentos.estaEmitido(doc)
       );
       if (
-        existenFacturasOficiales &&
+        existenFacturasEmitidas &&
         (serie !== serieActual || siguienteNumero !== siguienteNumeroAnterior) &&
         !(await confirmar(
-          '¿Estás completamente seguro de que quieres cambiar la numeración? Esta acción modificará cómo se numeran las próximas facturas oficiales.',
+          '¿Estás completamente seguro de que quieres cambiar la numeración? Esta acción modificará cómo se numeran las próximas facturas emitidas.',
           { aceptar: 'Cambiar numeración', cancelar: 'Mantener actual', peligro: true, titulo: 'Cambio de numeración' }
         ))
       ) return;
@@ -1554,8 +1669,10 @@
             try { localStorage.setItem('construfactu_prerestore', JSON.stringify(previo)); } catch (e2) {}
             ConstruFactu.Store.migrar(parsed);
             ConstruFactu.Store.state = ConstruFactu.Store.fusionar(ConstruFactu.Store.clonarDefecto(), parsed);
-            const ver = await ConstruFactu.VeriFactu.verificarCadena(ConstruFactu.Store.state);
-            if (!ver.ok && !(await confirmar('⚠️ La copia tiene inconsistencias en la cadena Veri*factu:\n\n- ' + ver.errores.slice(0, 5).join('\n- ') + '\n\n¿Restaurar igualmente?', { aceptar: 'Restaurar igualmente', peligro: true }))) { ConstruFactu.Store.state = previo; return; }
+            if (ConstruFactu.Store.state.VERIFACTU_ENABLED === true) {
+              const ver = await ConstruFactu.VeriFactu.verificarCadena(ConstruFactu.Store.state);
+              if (!ver.ok && !(await confirmar('⚠️ La copia tiene inconsistencias en la cadena Veri*factu:\n\n- ' + ver.errores.slice(0, 5).join('\n- ') + '\n\n¿Restaurar igualmente?', { aceptar: 'Restaurar igualmente', peligro: true }))) { ConstruFactu.Store.state = previo; return; }
+            }
             const ok = await ConstruFactu.Store.save();
             if (!ok) { ConstruFactu.Store.state = previo; avisar('No se pudo guardar la copia restaurada. Se han conservado tus datos actuales.'); return; }
             avisar('¡Copia restaurada con éxito!');
@@ -1676,7 +1793,12 @@
       if (!ConstruFactu.Auth.tieneCuenta() && !(typeof DEV_MODE !== 'undefined' && DEV_MODE)) cambiarTabLogin('registro');
 
       actualizarBadgesMenu();
-      ConstruFactu.VeriFactu.verificarCadena().then(r => { if (!r.ok) mostrarAviso('⚠️ Veri*factu: ' + r.errores[0], 'error'); }).catch(() => {});
+      actualizarEstadoCertificadoVerifactu();
+      if (estaVerifactuHabilitado()) {
+        ConstruFactu.VeriFactu.verificarCadena().then(r => { if (!r.ok) mostrarAviso('⚠️ Veri*factu: ' + r.errores[0], 'error'); }).catch(error => {
+          console.error('[Veri*Factu] No se pudo verificar la cadena al iniciar:', error);
+        });
+      }
 
       const botonExportarBackup = document.getElementById('btn-exportar-backup');
       const botonImportarBackup = document.getElementById('btn-importar-backup');

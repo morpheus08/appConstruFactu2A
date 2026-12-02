@@ -5,7 +5,7 @@
       const facturas = documentos.filter(doc =>
         !doc.deletedAt &&
         (doc.tipo === 'factura' || doc.tipo === 'rectificativa') &&
-        doc.estado === 'Oficial' &&
+        ConstruFactu.Documentos.estaEmitido(doc) &&
         doc.fecha >= desde &&
         doc.fecha <= hasta
       );
@@ -66,7 +66,7 @@
       const facturas = documentos.filter(doc =>
         !doc.deletedAt &&
         (doc.tipo === 'factura' || doc.tipo === 'rectificativa') &&
-        doc.estado === 'Oficial' &&
+        ConstruFactu.Documentos.estaEmitido(doc) &&
         doc.fecha >= desde &&
         doc.fecha <= hasta
       );

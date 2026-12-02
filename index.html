@@ -484,7 +484,7 @@
           <button data-click="guardarDocumento" data-click-args='[false]' class="w-full py-3.5 rounded-xl bg-slate-800 text-white font-bold text-sm">GUARDAR CAMBIOS</button>
           <button data-click="guardarDocumento" data-click-args='["pdf"]' class="w-full py-3 rounded-xl bg-white border border-slate-300 text-slate-800 font-bold text-sm">👁️ VISTA PRELIMINAR / PDF A4</button>
 		  <button id="btn-convertir-proforma" data-click="convertirAProformaDesdeEditor" class="hidden w-full py-3.5 rounded-xl bg-blue-600 text-white font-bold text-sm">PASAR A FACTURA PROFORMA</button>
-          <button id="btn-emitir-verifactu" data-click="abrirModalVerifactu" class="hidden w-full py-4 rounded-xl bg-emerald-600 text-white font-extrabold text-sm shadow-md">🔒 EMITIR FACTURA OFICIAL</button>
+          <button id="btn-emitir-verifactu" data-click="abrirModalVerifactu" class="hidden w-full py-4 rounded-xl bg-emerald-600 text-white font-extrabold text-sm shadow-md">📄 EMITIR FACTURA</button>
         </div>
       </div>
     </section>
@@ -720,12 +720,21 @@
     </section>
 
     <!-- CONFIGURACIÓN: AJUSTES -->
-    <section id="view-config" class="hidden flex-1 flex flex-col p-4 sm:p-5 space-y-4 pb-12">
+    <section id="view-config" class="hidden flex-1 flex flex-col p-4 sm:p-5 space-y-4 pb-28">
       <div class="flex items-center gap-3">
         <button data-click="volverAtras" class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center font-bold text-lg shadow-sm">‹</button>
         <h2 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">AJUSTES</h2>
       </div>
 
+      <div role="tablist" aria-label="Secciones de Ajustes" class="grid grid-cols-4 gap-1 rounded-xl bg-slate-200 p-1">
+        <button id="cfg-tab-btn-empresa" type="button" role="tab" aria-selected="true" aria-controls="cfg-tab-empresa" data-click="seleccionarPestanaAjustes" data-click-args='["empresa"]' class="min-w-0 rounded-lg bg-white px-1 py-2.5 text-[10px] font-extrabold leading-tight text-indigo-700 shadow-sm transition sm:px-2 sm:text-xs">🏢 Mi Empresa</button>
+        <button id="cfg-tab-btn-nube" type="button" role="tab" aria-selected="false" aria-controls="cfg-tab-nube" data-click="seleccionarPestanaAjustes" data-click-args='["nube"]' class="min-w-0 rounded-lg px-1 py-2.5 text-[10px] font-extrabold leading-tight text-slate-600 transition hover:bg-white/60 sm:px-2 sm:text-xs">☁️ Nube y Copias</button>
+        <button id="cfg-tab-btn-sistema" type="button" role="tab" aria-selected="false" aria-controls="cfg-tab-sistema" data-click="seleccionarPestanaAjustes" data-click-args='["sistema"]' class="min-w-0 rounded-lg px-1 py-2.5 text-[10px] font-extrabold leading-tight text-slate-600 transition hover:bg-white/60 sm:px-2 sm:text-xs">⚙️ Sistema</button>
+        <button id="cfg-tab-btn-admin" type="button" role="tab" aria-selected="false" aria-controls="cfg-tab-admin" data-click="seleccionarPestanaAjustes" data-click-args='["admin"]' class="min-w-0 rounded-lg px-1 py-2.5 text-[10px] font-extrabold leading-tight text-slate-600 transition hover:bg-white/60 sm:px-2 sm:text-xs"><span class="block">🛠️ Avanzado /</span><span class="block">Administradores</span></button>
+      </div>
+
+      <div id="cfg-tab-panels" class="space-y-4">
+      <div id="cfg-tab-empresa" role="tabpanel" aria-labelledby="cfg-tab-btn-empresa" class="space-y-4">
       <!-- 1. DATOS DE LA EMPRESA -->
       <details open class="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <summary class="flex cursor-pointer list-none select-none items-center justify-between gap-3 bg-white px-4 py-4 sm:px-5">
@@ -754,13 +763,13 @@
       </details>
 
       <!-- 2. CONFIGURACIÓN DE FACTURACIÓN -->
-      <details class="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <details id="cfg-invoice-config" class="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <summary class="flex cursor-pointer list-none select-none items-center justify-between gap-3 bg-white px-4 py-4 sm:px-5">
           <span class="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-800"><span>🧾</span> Configuración de Facturación</span>
           <svg class="h-4 w-4 shrink-0 text-slate-500 transition-transform duration-200 group-open:rotate-180" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.22 7.47a.75.75 0 0 1 1.06 0L10 11.19l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 8.53a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd"/></svg>
         </summary>
         <div class="space-y-3 border-t border-slate-100 px-4 pb-5 pt-4 sm:px-5">
-        <p role="alert" class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-semibold leading-relaxed text-amber-800">⚠️ ATENCIÓN: No modifiques estos valores si ya has emitido facturas. Cambiar la serie o el número puede causar problemas con Hacienda.</p>
+        <p role="alert" class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-semibold leading-relaxed text-amber-800">⚠️ ATENCIÓN: No modifiques estos valores si ya has emitido facturas. Cambiar la serie o el número puede causar problemas de numeración.</p>
         <div>
           <label for="cfg-serie" class="block text-xs font-bold text-slate-600 mb-1">Serie de Facturación</label>
           <input id="cfg-serie" type="text" autocomplete="off" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm uppercase font-semibold" placeholder="Ej. FAC-2026">
@@ -768,12 +777,15 @@
         <div>
           <label for="cfg-siguiente-numero" class="block text-xs font-bold text-slate-600 mb-1">Siguiente Número</label>
           <input id="cfg-siguiente-numero" type="number" min="1" step="1" inputmode="numeric" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold">
-          <p class="text-xs text-slate-500 mt-1">Se asignará a la próxima factura oficial emitida.</p>
+          <p class="text-xs text-slate-500 mt-1">Se asignará a la próxima factura emitida.</p>
         </div>
         <button data-click="guardarConfiguracionFacturacion" class="w-full py-3.5 rounded-xl bg-indigo-600 text-white font-bold text-sm shadow-md">GUARDAR CONFIGURACIÓN DE FACTURACIÓN</button>
         </div>
       </details>
 
+      </div>
+
+      <div id="cfg-tab-nube" role="tabpanel" aria-labelledby="cfg-tab-btn-nube" class="hidden space-y-4">
       <!-- 3. COPIA DE SEGURIDAD -->
       <details id="cfg-backup-accordion" class="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <summary class="flex cursor-pointer list-none select-none items-center justify-between gap-3 bg-white px-4 py-4 sm:px-5">
@@ -807,10 +819,12 @@
               <input type="file" id="cfg-file-restore" accept=".json,.txt,application/json,text/plain" data-change="restaurarDesdeArchivoJSON" data-change-args='["$this"]' class="w-full text-xs text-slate-500 file:mr-4 file:rounded-xl file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-slate-700">
             </div>
           </div>
-          <div class="space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/40 p-4">
+          <div id="cfg-verifactu-backup" class="hidden space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/40 p-4">
             <div class="border-b pb-2 text-xs font-extrabold uppercase tracking-wider text-indigo-900">🛡️ Copia de Seguridad Fiscal (Verifactu)</div>
             <p class="text-xs text-slate-600">Guarda o restaura los registros y documentos oficiales de Veri*factu.</p>
-            <section id="cfg-xades-section" class="hidden space-y-3 rounded-xl border border-slate-200 bg-white p-3">
+            <div id="cfg-xades-container"></div>
+            <template id="cfg-xades-template">
+            <section id="cfg-xades-section" class="space-y-3 rounded-xl border border-slate-200 bg-white p-3">
               <div>
                 <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">Certificado Digital (VERI*FACTU)</h3>
                 <p class="mt-1 text-xs text-slate-500">El certificado se mantiene únicamente en memoria y tendrás que volver a cargarlo al abrir la aplicación.</p>
@@ -819,6 +833,7 @@
               <div id="cfg-xades-status" role="status" aria-live="polite" class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs font-semibold text-slate-700">Certificado no cargado</div>
               <button type="button" id="cfg-xades-remove" data-click="quitarCertificadoVerifactu" class="w-full rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-bold text-rose-700">Quitar certificado</button>
             </section>
+            </template>
             <button type="button" id="btn-exportar-backup" class="w-full rounded-xl bg-indigo-700 py-3 text-xs font-bold text-white shadow-sm">
               📥 Descargar Copia de Seguridad
             </button>
@@ -850,6 +865,9 @@
         </div>
       </details>
 
+      </div>
+
+      <div id="cfg-tab-sistema" role="tabpanel" aria-labelledby="cfg-tab-btn-sistema" class="hidden space-y-4">
       <!-- 4. BORRAR DATOS (EN PRODUCCIÓN) Y CONTROL DE SESIÓN -->
       <details class="group overflow-hidden rounded-2xl border border-rose-200 bg-white shadow-sm">
         <summary class="flex cursor-pointer list-none select-none items-center justify-between gap-3 px-4 py-4 sm:px-5">
@@ -858,9 +876,8 @@
         </summary>
         <div class="space-y-3 border-t border-rose-100 px-4 pb-5 pt-4 sm:px-5">
           <p class="text-[11px] text-slate-500">Elimina los datos de demostración o vacía las tablas de trabajo introduciendo tu Palabra Maestra.</p>
-          <button data-click="verificarIntegridadVerifactu" class="w-full rounded-xl border border-emerald-200 bg-emerald-50 py-3 text-xs font-extrabold text-emerald-800">🔗 Verificar integridad Veri*factu</button>
+          <button id="btn-verificar-integridad-verifactu" data-click="verificarIntegridadVerifactu" class="hidden w-full rounded-xl border border-emerald-200 bg-emerald-50 py-3 text-xs font-extrabold text-emerald-800">🔗 Verificar integridad Veri*factu</button>
           <button data-click="limpiarDatosDemostraciónSeguro" class="w-full rounded-xl border border-rose-200 bg-rose-50 py-3 text-xs font-extrabold text-rose-700">🗑️ Borrar datos</button>
-          <button data-click="cerrarSesion" class="w-full rounded-xl border border-slate-200 bg-slate-100 py-2.5 text-xs font-extrabold text-slate-700">Cerrar Sesión</button>
           <button data-click="cerrarEmpresaYEmpezarDeCero" class="w-full rounded-xl bg-red-700 py-3 text-xs font-extrabold text-white">🚪 Cerrar Empresa y empezar de cero</button>
         </div>
       </details>
@@ -882,6 +899,24 @@
           </button>
         </div>
       </details>
+      </div>
+      <div id="cfg-tab-admin" role="tabpanel" aria-labelledby="cfg-tab-btn-admin" class="hidden space-y-4">
+        <section class="space-y-3 rounded-2xl border border-indigo-200 bg-indigo-50/60 p-4 shadow-sm">
+          <div>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-indigo-950">Avanzado / Administradores</h3>
+            <p class="mt-1 text-xs leading-relaxed text-slate-600">El código se comprueba en este dispositivo y no constituye un control de acceso seguro para producción.</p>
+          </div>
+          <label for="cfg-dev-code" class="block text-xs font-bold text-slate-700">Código de activación</label>
+          <input id="cfg-dev-code" type="text" autocomplete="off" spellcheck="false" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm">
+          <button type="button" data-click="activarModoDesarrollador" class="w-full rounded-xl bg-indigo-700 py-3 text-xs font-extrabold text-white shadow-sm">Activar Módulo</button>
+          <p id="cfg-dev-status" role="status" aria-live="polite" class="text-xs font-semibold text-slate-600">Veri*Factu desactivado.</p>
+        </section>
+      </div>
+      </div>
+
+      <div class="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-4 pt-3 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur" style="padding-bottom: calc(env(safe-area-inset-bottom) + 0.75rem)">
+        <button type="button" data-click="cerrarSesion" class="mx-auto block w-full max-w-3xl rounded-xl border border-slate-200 bg-slate-100 py-3 text-sm font-extrabold text-slate-700 transition hover:bg-slate-200">Cerrar Sesión</button>
+      </div>
     </section>
 
     <!-- MODAL CERRAR EMPRESA -->
@@ -1071,7 +1106,7 @@
       <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
         <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center text-2xl mx-auto">⚠️</div>
         <h3 id="modal-verifactu-titulo" class="text-lg font-extrabold text-center text-slate-900">Emitir Factura Oficial</h3>
-        <p class="text-xs text-slate-600 text-center">Al confirmar, la factura quedará bloqueada y no podrá editarse (deberás hacer una rectificativa si hay un error). El documento llevará una huella digital de seguridad.</p>
+        <p id="modal-verifactu-descripcion" class="text-xs text-slate-600 text-center">Al confirmar, la factura quedará bloqueada y no podrá editarse.</p>
         <div class="grid grid-cols-2 gap-2 pt-2">
           <button data-click="cerrarModalVerifactu" class="py-3 rounded-xl border border-slate-300 font-bold text-xs">CANCELAR</button>
           <button data-click="confirmarEmisionVerifactu" class="py-3 rounded-xl bg-emerald-600 text-white font-extrabold text-xs">CONFIRMAR Y EMITIR</button>

@@ -7,7 +7,11 @@ function verPDFDocumento(id) {
       const cli = getCliente(doc.clienteId);
       const tot = calcTotalesDoc(doc);
       const esRect = doc.tipo === 'rectificativa';
-      const esOficial = (doc.tipo === 'factura' || esRect) && doc.estado === 'Oficial';
+      const esEmitida = (doc.tipo === 'factura' || esRect) && ConstruFactu.Documentos.estaEmitido(doc);
+      const esOficialVerifactu = doc.estado === 'Oficial';
+      const etiquetaEmision = esRect
+        ? (esOficialVerifactu ? 'RECTIFICATIVA OFICIAL' : 'RECTIFICATIVA EMITIDA')
+        : (esOficialVerifactu ? 'FACTURA OFICIAL' : 'FACTURA EMITIDA');
 
       docActualPDFNombre = (doc.numero || 'documento') + '.pdf';
       docActualPDFId = doc.id;
@@ -128,14 +132,14 @@ function verPDFDocumento(id) {
    
       container.appendChild(topDiv);
 
-      if (esOficial) {
+      if (esEmitida) {
         const bottomDiv = document.createElement('div');
         bottomDiv.className = 'no-corte';
         bottomDiv.innerHTML = `
           <div class="pt-4 border-t-2 border-dashed flex items-center justify-between mt-4">
             <div class="space-y-1">
-              <div class="text-[10px] font-extrabold text-slate-800 uppercase">FACTURA OFICIAL</div>
-              <div class="text-[9px] text-slate-600">Huella SHA-256: <span class="font-mono text-[8px]">${doc.hashVerifactu || ''}</span></div>
+              <div class="text-[10px] font-extrabold text-slate-800 uppercase">${etiquetaEmision}</div>
+              ${esOficialVerifactu ? `<div class="text-[9px] text-slate-600">Huella SHA-256: <span class="font-mono text-[8px]">${doc.hashVerifactu || ''}</span></div>` : ''}
             </div>
           </div>
         `;
@@ -183,7 +187,12 @@ function verPDFDocumento(id) {
       const cli = getCliente(d.clienteId, S) || {};
       const tot = ConstruFactu.Documentos.calcularTotales(d, S.verifactuLog);
       const emp = S.empresa || {};
-      const esRect = d.tipo === 'rectificativa', esOficial = (d.tipo === 'factura' || esRect) && d.estado === 'Oficial';
+      const esRect = d.tipo === 'rectificativa';
+      const esEmitida = (d.tipo === 'factura' || esRect) && ConstruFactu.Documentos.estaEmitido(d);
+      const esOficialVerifactu = d.estado === 'Oficial';
+      const etiquetaEmision = esRect
+        ? (esOficialVerifactu ? 'RECTIFICATIVA OFICIAL' : 'RECTIFICATIVA EMITIDA')
+        : (esOficialVerifactu ? 'FACTURA OFICIAL' : 'FACTURA EMITIDA');
       const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
       const L = 16, R = 194, W = R - L, TOP = 14, BOT = 18, PH = 297;
       const C = { ink: [15, 23, 42], gris: [71, 85, 105], suave: [100, 116, 139], claro: [148, 163, 184], f1: [241, 245, 249], f2: [248, 250, 252], borde: [226, 232, 240], ambar: [120, 53, 15] };
@@ -260,19 +269,21 @@ function verPDFDocumento(id) {
      
 
       // ── Datos locales de la factura oficial ──
-      if (esOficial) {
+      if (esEmitida) {
         asegurar(20); yy += 2;
         pdf.setDrawColor(...C.claro); pdf.setLineWidth(0.4); pdf.setLineDashPattern([1.6, 1.6], 0); pdf.line(L, yy, R, yy); pdf.setLineDashPattern([], 0);
-        fuente('bold', 7.5); txt(C.ink); pdf.text('FACTURA OFICIAL', L, yy + 6);
-        fuente('normal', 7); txt(C.gris); pdf.text('Huella SHA-256:', L, yy + 11);
-        pdf.setFont('courier', 'normal'); pdf.setFontSize(6); pdf.text(pdfTxt(d.hashVerifactu || ''), L + 20, yy + 11);
+        fuente('bold', 7.5); txt(C.ink); pdf.text(etiquetaEmision, L, yy + 6);
+        if (esOficialVerifactu) {
+          fuente('normal', 7); txt(C.gris); pdf.text('Huella SHA-256:', L, yy + 11);
+          pdf.setFont('courier', 'normal'); pdf.setFontSize(6); pdf.text(pdfTxt(d.hashVerifactu || ''), L + 20, yy + 11);
+        }
       }
 
       // ── Pie de página ──
       const n = pdf.internal.getNumberOfPages(), nombre = pdfTxt(d.numero || 'documento');
       pdf.setPage(n);
       fuente('normal', 7); txt(C.claro);
-      const notaLegal = esOficial
+      const notaLegal = esEmitida
           ? 'Documento emitido por ConstruFactu.'
         : 'Documento de gestión interna. No válido como factura oficial.';
       pdf.text(pdf.splitTextToSize(pdfTxt(notaLegal), W), 105, 280, { align: 'center' });

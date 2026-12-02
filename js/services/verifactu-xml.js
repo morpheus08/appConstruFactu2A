@@ -51,6 +51,9 @@
 
   CF.VerifactuXML = {
     generarRegistroAlta(doc, empresa, cliente, registro) {
+      if (!CF.Store || !CF.Store.state || CF.Store.state.VERIFACTU_ENABLED !== true) {
+        throw new Error('Veri*Factu está desactivado.');
+      }
       if (!doc || !empresa || !registro) {
         throw new Error('Faltan datos para generar el XML Verifactu.');
       }

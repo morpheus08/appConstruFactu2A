@@ -103,50 +103,90 @@
         },
 
         async emitirOficial(docId) {
+          const St = ConstruFactu.Store;
+          const st = St.state;
+          const doc = st.documentos.find(d => d.id === docId);
+          if (!doc) throw new Error('Documento no encontrado.');
+          const verifactuHabilitado = st.VERIFACTU_ENABLED === true;
           const lic = ConstruFactu.Licensing.obtenerEstado();
           if (lic.vigente === false) {
             throw new Error('Límite de prueba alcanzado. Por favor, adquiere una licencia PRO para emitir más facturas.');
           }
           if (this._emitiendo) throw new Error('Ya hay una emisión en curso.');
           this._emitiendo = true;
-          const St = ConstruFactu.Store;
-          const st = St.state;
-          const doc = st.documentos.find(d => d.id === docId);
-          const verifactuHabilitado = typeof VERIFACTU_ENABLED !== 'undefined'
-            ? VERIFACTU_ENABLED === true
-            : window.VERIFACTU_ENABLED === true || st.VERIFACTU_ENABLED === true;
           try {
-            if (!doc) throw new Error('Documento no encontrado.');
-            if (doc.estado === 'Oficial') return doc;           // idempotente: nunca se emite dos veces
+            if (doc.estado === 'Oficial') return doc;
+            if (doc.estado === 'Emitida') {
+              if (!verifactuHabilitado) return doc;
+              throw new Error('La factura ya se emitió localmente y no se puede añadir retroactivamente a Veri*Factu.');
+            }
+            if (doc.tipo !== 'factura' && doc.tipo !== 'rectificativa') throw new Error('Solo se pueden emitir facturas o rectificativas.');
+            if (!(doc.lineas || []).length) throw new Error('El documento no tiene líneas.');
+            const clienteObj = st.clientes.find(c => c.id === doc.clienteId);
+            if (!clienteObj) throw new Error('El cliente del documento ya no existe.');
+            if (verifactuHabilitado && (!clienteObj.nif || clienteObj.nif.trim() === '')) {
+              throw new Error('El cliente seleccionado no tiene NIF. Complete los datos fiscales del cliente antes de emitir una factura oficial.');
+            }
+            if (!st.empresa.nif) throw new Error('Falta el NIF del emisor en Configuración.');
+            const esRect = doc.tipo === 'rectificativa';
+            if (esRect) {
+              const orig = st.documentos.find(d =>
+                (d.estado === 'Oficial' || (!verifactuHabilitado && d.estado === 'Emitida')) &&
+                d.tipo === 'factura' &&
+                d.numero === doc.facturaRectificadaNum
+              );
+              if (!orig) throw new Error('La factura rectificada debe ser una factura emitida existente.');
+            }
+            const serie = esRect ? (st.empresa.serieRectificativa || 'R2026') : (st.empresa.serie || 'F2026');
+
+            // Contador persistente por serie y garantía de no colisión local.
+            st.contadoresVerifactu = st.contadoresVerifactu || {};
+            const contPrev = Number(st.contadoresVerifactu[serie]) || 0;
+            let n = contPrev + 1, numero = `${serie}-${String(n).padStart(4, '0')}`;
+            while (st.documentos.some(d => d.numero === numero)) { n++; numero = `${serie}-${String(n).padStart(4, '0')}`; }
+
+            if (!verifactuHabilitado) {
+              const antes = {
+                numero: doc.numero,
+                estado: doc.estado,
+                updatedAt: doc.updatedAt,
+                teniaContador: Object.prototype.hasOwnProperty.call(st.contadoresVerifactu, serie),
+                contador: st.contadoresVerifactu[serie],
+                contadorUpdatedAt: st.contadoresVerifactuUpdatedAt
+              };
+              const restaurarAntes = () => {
+                doc.numero = antes.numero;
+                doc.estado = antes.estado;
+                if (antes.updatedAt === undefined) delete doc.updatedAt;
+                else doc.updatedAt = antes.updatedAt;
+                if (antes.teniaContador) st.contadoresVerifactu[serie] = antes.contador;
+                else delete st.contadoresVerifactu[serie];
+                st.contadoresVerifactuUpdatedAt = antes.contadorUpdatedAt;
+              };
+
+              doc.numero = numero;
+              doc.estado = 'Emitida';
+              doc.updatedAt = Date.now();
+              st.contadoresVerifactu[serie] = n;
+              st.contadoresVerifactuUpdatedAt = doc.updatedAt;
+              try {
+                if (!(await St.save())) throw new Error('No se pudo guardar la factura local.');
+              } catch (error) {
+                restaurarAntes();
+                throw new Error('No se pudo guardar la factura. La emisión local se ha cancelado. ' + (error.message || error));
+              }
+              return doc;
+            }
+
             const signer = window.XadesSigner || CF.XadesSigner;
             const tieneCertificado = signer && (
               typeof signer.tieneCertificado === 'function'
                 ? signer.tieneCertificado()
                 : !!signer.certificadoActual
             );
-            if (verifactuHabilitado && !tieneCertificado) {
+            if (!tieneCertificado) {
               throw new Error('Debes cargar tu certificado digital en Ajustes antes de emitir una factura oficial.');
             }
-            const clienteObj = st.clientes.find(c => c.id === doc.clienteId);
-            if (verifactuHabilitado && (!clienteObj || !clienteObj.nif || clienteObj.nif.trim() === '')) {
-              throw new Error('El cliente seleccionado no tiene NIF. Complete los datos fiscales del cliente antes de emitir una factura oficial.');
-            }
-            if (doc.tipo !== 'factura' && doc.tipo !== 'rectificativa') throw new Error('Solo se pueden emitir facturas o rectificativas.');
-            if (!(doc.lineas || []).length) throw new Error('El documento no tiene líneas.');
-            if (!st.empresa.nif) throw new Error('Falta el NIF del emisor en Configuración.');
-            if (!clienteObj) throw new Error('El cliente del documento ya no existe.');
-            const esRect = doc.tipo === 'rectificativa';
-            if (esRect) {
-              const orig = st.documentos.find(d => d.estado === 'Oficial' && d.tipo === 'factura' && d.numero === doc.facturaRectificadaNum);
-              if (!orig) throw new Error('La factura rectificada debe ser una factura oficial existente.');
-            }
-            const serie = esRect ? (st.empresa.serieRectificativa || 'R2026') : (st.empresa.serie || 'F2026');
-
-            // Contador persistente por serie + garantía de no colisión
-            st.contadoresVerifactu = st.contadoresVerifactu || {};
-            const contPrev = st.contadoresVerifactu[serie] || 0;
-            let n = contPrev + 1, numero = `${serie}-${String(n).padStart(4, '0')}`;
-            while (st.documentos.some(d => d.numero === numero)) { n++; numero = `${serie}-${String(n).padStart(4, '0')}`; }
 
             const tot = ConstruFactu.Documentos.calcularTotales(doc);
             const registro = {
@@ -169,23 +209,21 @@
             registro.xmlFirmado = null;
             registro.firmado = false;
 
-            if (verifactuHabilitado) {
-              const firmarXml = signer.firmarXml || signer.firmarXML;
-              if (typeof firmarXml !== 'function') {
-                throw new Error('El módulo de certificados no dispone de una función de firma.');
+            const firmarXml = signer.firmarXml || signer.firmarXML;
+            if (typeof firmarXml !== 'function') {
+              throw new Error('El módulo de certificados no dispone de una función de firma.');
+            }
+            try {
+              const xmlFirmado = await firmarXml.call(signer, xmlOriginal);
+              if (typeof xmlFirmado !== 'string' || !xmlFirmado.includes('<ds:Signature')) {
+                throw new Error('El firmador no devolvió un XML con la etiqueta <ds:Signature>.');
               }
-              try {
-                const xmlFirmado = await firmarXml.call(signer, xmlOriginal);
-                if (typeof xmlFirmado !== 'string' || !xmlFirmado.includes('<ds:Signature')) {
-                  throw new Error('El firmador no devolvió un XML con la etiqueta <ds:Signature>.');
-                }
-                registro.xmlFirmado = xmlFirmado;
-                registro.xml = xmlFirmado;
-                registro.firmado = true;
-              } catch (err) {
-                console.error('Error al firmar el XML:', err);
-                throw new Error('No se pudo firmar la factura. Revisa el certificado digital.');
-              }
+              registro.xmlFirmado = xmlFirmado;
+              registro.xml = xmlFirmado;
+              registro.firmado = true;
+            } catch (err) {
+              console.error('Error al firmar el XML:', err);
+              throw new Error('No se pudo firmar la factura. Revisa el certificado digital.');
             }
 
             // Estado previo para rollback si el guardado falla
@@ -243,6 +281,9 @@
 
         // Auditoría completa de la cadena. Acepta un estado externo (p. ej. un backup antes de restaurarlo).
         async verificarCadena(st = ConstruFactu.Store.state) {
+          if (!st || st.VERIFACTU_ENABLED !== true) {
+            throw new Error('Veri*Factu está desactivado.');
+          }
           const errores = [], log = st.verifactuLog || [], docs = st.documentos || [];
           let prev = this.ZERO;
           for (let i = 0; i < log.length; i++) {

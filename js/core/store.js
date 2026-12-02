@@ -156,6 +156,30 @@
           ConstruFactu.Licensing.validarIntegridad();
         },
 
+        async setVerifactuEnabled(value) {
+          if (typeof value !== 'boolean') {
+            throw new TypeError('El flag VERIFACTU_ENABLED debe ser booleano.');
+          }
+          if (!this.state) {
+            throw new Error('El estado local todavía no está inicializado.');
+          }
+
+          const estado = this.state;
+          const teniaFlag = Object.prototype.hasOwnProperty.call(estado, 'VERIFACTU_ENABLED');
+          const valorAnterior = estado.VERIFACTU_ENABLED;
+          estado.VERIFACTU_ENABLED = value;
+          try {
+            if (!(await this.save())) {
+              throw new Error('No se pudo guardar VERIFACTU_ENABLED en el almacenamiento local.');
+            }
+            return true;
+          } catch (error) {
+            if (teniaFlag) estado.VERIFACTU_ENABLED = valorAnterior;
+            else delete estado.VERIFACTU_ENABLED;
+            throw error;
+          }
+        },
+
         async _persistir(snapshot) {
           let idb = false, ls = false;
           try {

@@ -29,9 +29,9 @@
       delete backupGeneral.contadoresVerifactu;
       delete backupGeneral.ultimoHashVerifactu;
 
-      const facturasOficiales = documentos.filter(doc =>
+      const facturasEmitidas = documentos.filter(doc =>
         (doc.tipo === 'factura' || doc.tipo === 'rectificativa') &&
-        doc.estado === 'Oficial'
+        (doc.estado === 'Oficial' || doc.estado === 'Emitida')
       );
       const zipFacturas = new window.JSZip();
       const nombresPDF = new Set();
@@ -39,9 +39,9 @@
         if (typeof informarProgreso === 'function') informarProgreso(mensaje);
       };
 
-      for (let indice = 0; indice < facturasOficiales.length; indice += 1) {
-        const doc = facturasOficiales[indice];
-        informar(`Generando PDF oficial ${indice + 1} de ${facturasOficiales.length}...`);
+      for (let indice = 0; indice < facturasEmitidas.length; indice += 1) {
+        const doc = facturasEmitidas[indice];
+        informar(`Generando PDF de factura ${indice + 1} de ${facturasEmitidas.length}...`);
         const pdf = await window.generarPDFVectorial(doc.id, estado);
         const blob = pdf.output('blob');
         if (!blob || !blob.size) throw new Error(`El PDF de ${doc.numero || doc.id} está vacío.`);
@@ -94,10 +94,13 @@
     exportar: async function () {
       try {
         const estado = window.ConstruFactu.Store.state;
+        if (!estado || estado.VERIFACTU_ENABLED !== true) {
+          throw new Error('Veri*Factu está desactivado.');
+        }
         
         // 1. Filtrar solo los datos necesarios
         const dataExport = {
-          documentos: estado.documentos.filter(d => d.estado === 'Oficial'),
+          documentos: estado.documentos.filter(d => d.estado === 'Oficial' || d.estado === 'Emitida'),
           verifactuLog: estado.verifactuLog || [],
           contadoresVerifactu: estado.contadoresVerifactu || {},
           ultimoHashVerifactu: estado.ultimoHashVerifactu,
@@ -184,6 +187,10 @@
 
     importar: async function (file) {
       try {
+        const estado = window.ConstruFactu.Store.state;
+        if (!estado || estado.VERIFACTU_ENABLED !== true) {
+          throw new Error('Veri*Factu está desactivado.');
+        }
         const text = await file.text();
         const backupData = JSON.parse(text);
 
@@ -211,9 +218,8 @@
         // pasándole el payload antes de importarlo para máxima seguridad.
 
         // 4. Restaurar datos
-        const estado = window.ConstruFactu.Store.state;
-        estado.documentos = estado.documentos.filter(d => d.estado !== 'Oficial'); // Mantenemos los locales
-        estado.documentos = estado.documentos.concat(backupData.payload.documentos); // Añadimos los oficiales
+        estado.documentos = estado.documentos.filter(d => d.estado !== 'Oficial' && d.estado !== 'Emitida'); // Mantenemos los locales
+        estado.documentos = estado.documentos.concat(backupData.payload.documentos); // Añadimos las facturas emitidas
         
         estado.verifactuLog = backupData.payload.verifactuLog;
         estado.contadoresVerifactu = backupData.payload.contadoresVerifactu;

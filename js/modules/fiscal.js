@@ -2,8 +2,8 @@
 function renderEstado() {
       const documentosActivos = (ConstruFactu.Store.state.documentos || []).filter(d => !d.deletedAt);
       const gastosActivos = (ConstruFactu.Store.state.gastos || []).filter(g => !g.deletedAt);
-      const ventas = documentosActivos.filter(d => d.estado === 'Oficial').reduce((acc, d) => acc + calcTotalesDoc(d).baseC, 0) / 100;
-      const ivaRep = documentosActivos.filter(d => d.estado === 'Oficial').reduce((acc, d) => acc + calcTotalesDoc(d).cuotaC, 0) / 100;
+      const ventas = documentosActivos.filter(d => ConstruFactu.Documentos.estaEmitido(d)).reduce((acc, d) => acc + calcTotalesDoc(d).baseC, 0) / 100;
+      const ivaRep = documentosActivos.filter(d => ConstruFactu.Documentos.estaEmitido(d)).reduce((acc, d) => acc + calcTotalesDoc(d).cuotaC, 0) / 100;
       const ivaSop = gastosActivos.reduce((acc, g) => acc + ConstruFactu.Money.gasto(g).cuotaC, 0) / 100;
       document.getElementById('est-ventas-base').textContent = fmtEuro(ventas);
       document.getElementById('est-iva-rep').textContent = fmtEuro(ivaRep);
@@ -13,7 +13,7 @@ function renderEstado() {
 
     function exportarCSVFacturas() {
       const filas = [['Tipo', 'Numero', 'Fecha', 'Base', 'IVA', 'Total']];
-      ConstruFactu.Store.state.documentos.filter(d => !d.deletedAt && d.estado === 'Oficial').forEach(d => {
+      ConstruFactu.Store.state.documentos.filter(d => !d.deletedAt && ConstruFactu.Documentos.estaEmitido(d)).forEach(d => {
         const t = calcTotalesDoc(d);
         filas.push([d.tipo, d.numero, d.fecha, t.base.toFixed(2), t.cuota.toFixed(2), t.total.toFixed(2)]);
       });

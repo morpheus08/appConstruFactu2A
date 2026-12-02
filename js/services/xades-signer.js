@@ -6,6 +6,12 @@
   let certificadoActual = null;
   let callbackModal = null;
 
+  function exigirVerifactuHabilitado() {
+    if (!CF.Store || !CF.Store.state || CF.Store.state.VERIFACTU_ENABLED !== true) {
+      throw new Error('Veri*Factu está desactivado.');
+    }
+  }
+
   function obtenerAtributo(certificado, nombres) {
     const atributos = certificado && certificado.attributes || [];
     const atributo = atributos.find(item =>
@@ -73,6 +79,7 @@
     },
 
     async cargarCertificadoDesdePfx(file, password) {
+      exigirVerifactuHabilitado();
       if (!file || typeof file.name !== 'string') {
         throw new Error('Selecciona un archivo de certificado .pfx o .p12.');
       }
@@ -117,6 +124,7 @@
     },
 
     async firmarXml(xmlString) {
+      exigirVerifactuHabilitado();
       if (!certificadoActual) throw new Error('No hay ningún certificado cargado.');
       if (!this.getInfoCertificado() || this.getInfoCertificado().caducado) {
         throw new Error('El certificado digital está caducado o no tiene una fecha de validez correcta.');
@@ -176,6 +184,7 @@
     },
 
     abrirModalCargaCertificado(onDone) {
+      exigirVerifactuHabilitado();
       callbackModal = typeof onDone === 'function' ? onDone : null;
       const existente = document.getElementById('modal-xades');
       if (existente) {

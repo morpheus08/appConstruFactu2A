@@ -5,6 +5,9 @@
         obtenerTodos() {
           return (ConstruFactu.Store.state.documentos || []).filter(d => !d.deletedAt);
         },
+        estaEmitido(doc) {
+          return !!doc && (doc.estado === 'Oficial' || doc.estado === 'Emitida');
+        },
         filtrar(tipo) {
           const docs = this.obtenerTodos();
           if (tipo === 'presupuesto' || tipo === 'presupuestos') return docs.filter(d => d.tipo === 'presupuesto');
@@ -24,7 +27,7 @@
           return ConstruFactu.Money.totales(doc);
         },
         siguienteBorrador(tipo) {
-          const nums = this.obtenerTodos().filter(d => d.tipo === tipo && d.estado !== 'Oficial')
+          const nums = this.obtenerTodos().filter(d => d.tipo === tipo && !this.estaEmitido(d))
             .map(d => parseInt((String(d.numero).match(/(\d+)$/) || [0, 0])[1], 10) || 0);
           return Math.max(0, ...nums) + 1;
         },
@@ -32,8 +35,8 @@
           const docs = ConstruFactu.Store.state.documentos;
           const idx = docs.findIndex(d => d.id === docObj.id);
           if (idx !== -1 && docs[idx].deletedAt) return false;
-          if (idx !== -1 && docs[idx].estado === 'Oficial' && docs[idx] !== docObj) {
-            mostrarAviso('Las facturas oficiales son inmutables. Para corregirla emite una rectificativa.', 'error');
+          if (idx !== -1 && this.estaEmitido(docs[idx]) && docs[idx] !== docObj) {
+            mostrarAviso('Las facturas emitidas son inmutables. Para corregirla emite una rectificativa.', 'error');
             return false;
           }
           docObj.updatedAt = Date.now();
@@ -114,11 +117,11 @@ function abrirListadoDocs(seccion) {
         const cli = getCliente(d.clienteId);
         const tot = calcTotalesDoc(d);
         const esRect = d.tipo === 'rectificativa';
-        const esOficial = (d.tipo === 'factura' || esRect) && d.estado === 'Oficial';
+        const esEmitida = (d.tipo === 'factura' || esRect) && ConstruFactu.Documentos.estaEmitido(d);
         const presupuestoVinculado = d.tipo === 'albaran' && d.presupuestoVinculadoId
           ? (ConstruFactu.Store.state.documentos || []).find(doc => doc.tipo === 'presupuesto' && String(doc.id) === String(d.presupuestoVinculadoId))
           : null;
-        let botonRectificar = (esOficial && d.tipo === 'factura') ? `<button data-click="iniciarRectificativa" data-click-args='["${escapeHTML(d.id)}"]' class="py-2 px-3 rounded-xl bg-indigo-50 text-indigo-800 border font-extrabold text-xs">🔄 RECTIFICAR</button>` : '';
+        let botonRectificar = (esEmitida && d.tipo === 'factura') ? `<button data-click="iniciarRectificativa" data-click-args='["${escapeHTML(d.id)}"]' class="py-2 px-3 rounded-xl bg-indigo-50 text-indigo-800 border font-extrabold text-xs">🔄 RECTIFICAR</button>` : '';
 
         return `
           <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
@@ -126,7 +129,7 @@ function abrirListadoDocs(seccion) {
               <div>
                 <div class="flex items-center gap-2">
                   <span class="font-extrabold text-slate-900 text-sm">${escapeHTML(d.numero)}</span>
-                  <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full border bg-slate-100 text-slate-700">${esRect ? 'RECTIFICATIVA' : escapeHTML(d.estado)}</span>
+                  <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full border bg-slate-100 text-slate-700">${esRect ? (esEmitida ? 'RECTIFICATIVA EMITIDA' : 'RECTIFICATIVA') : escapeHTML(d.estado)}</span>
                 </div>
                 <p class="text-xs font-bold text-slate-700 mt-0.5 whitespace-pre-line">${escapeHTML(cli.nombre)}</p>
                 ${d.obra ? `<p class="text-xs text-indigo-700 font-semibold mt-0.5">Obra: ${escapeHTML(d.obra)}</p>` : ''}
@@ -137,9 +140,9 @@ function abrirListadoDocs(seccion) {
             </div>
             <div class="flex gap-2 pt-2 border-t border-slate-100 items-center">
               <button data-click="verPDFDocumento" data-click-args='["${escapeHTML(d.id)}"]' class="flex-1 py-2 rounded-xl bg-slate-100 text-slate-800 font-bold text-xs">📄 PDF A4</button>
-              ${!esOficial ? `<button data-click="editarDocumentoExistente" data-click-args='["${escapeHTML(d.id)}"]' class="flex-1 py-2 rounded-xl bg-slate-900 text-white font-bold text-xs">ABRIR</button>` : ''}
+              ${!esEmitida ? `<button data-click="editarDocumentoExistente" data-click-args='["${escapeHTML(d.id)}"]' class="flex-1 py-2 rounded-xl bg-slate-900 text-white font-bold text-xs">ABRIR</button>` : ''}
               ${botonRectificar}
-              ${!esOficial ? `<button data-click="eliminarDocumento" data-click-args='["${escapeHTML(d.id)}"]' class="py-2 px-3 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 font-bold text-xs" title="Eliminar">🗑️</button>` : ''}
+              ${!esEmitida ? `<button data-click="eliminarDocumento" data-click-args='["${escapeHTML(d.id)}"]' class="py-2 px-3 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 font-bold text-xs" title="Eliminar">🗑️</button>` : ''}
             </div>
           </div>
         `;
@@ -173,6 +176,10 @@ function abrirListadoDocs(seccion) {
     function editarDocumentoExistente(id) {
       const doc = ConstruFactu.Store.state.documentos.find(d => d.id === id);
       if (!doc || doc.deletedAt) return;
+      if (ConstruFactu.Documentos.estaEmitido(doc)) {
+        avisar('Las facturas emitidas no se pueden editar.', { tipo: 'error' });
+        return;
+      }
       vistaAnteriorEditor = doc.tipo === 'presupuesto' ? 'presupuestos' : (doc.tipo === 'albaran' ? 'albaranes' : 'facturas');
       abrirEditorDocumento(id, doc.tipo);
     }
@@ -233,7 +240,10 @@ function abrirListadoDocs(seccion) {
         ConstruFactu.Store.state.documentos.some(d => d.origenPresupuestoId === doc.id)
       );
       document.getElementById('btn-convertir-proforma').classList.toggle('hidden', tipo !== 'presupuesto' || yaConvertido);
-      document.getElementById('btn-emitir-verifactu').classList.toggle('hidden', tipo !== 'factura' && tipo !== 'rectificativa');
+      const botonEmitir = document.getElementById('btn-emitir-verifactu');
+      const habilitadoVerifactu = ConstruFactu.Store.state.VERIFACTU_ENABLED === true;
+      botonEmitir.classList.toggle('hidden', tipo !== 'factura' && tipo !== 'rectificativa');
+      botonEmitir.textContent = habilitadoVerifactu ? '🔒 EMITIR FACTURA OFICIAL' : '📄 EMITIR FACTURA';
 
       renderLineasEditor();
       recalcularEditor();
@@ -413,8 +423,8 @@ function abrirListadoDocs(seccion) {
       const doc = S.documentos.find(d => d.id === id);
       if (!doc) return;
       // Doble candado: por estado y por pertenecer a la cadena Veri*factu (aunque alguien alterase el estado)
-      if (doc.estado === 'Oficial' || (S.verifactuLog || []).some(r => r.docId === id)) {
-        avisar('Las facturas oficiales son inmutables y no se pueden eliminar. Para corregirla, emite una rectificativa.', { tipo: 'error' });
+      if (ConstruFactu.Documentos.estaEmitido(doc) || (S.verifactuLog || []).some(r => r.docId === id)) {
+        avisar('Las facturas emitidas son inmutables y no se pueden eliminar. Para corregirla, emite una rectificativa.', { tipo: 'error' });
         return;
       }
       if (!(await confirmar(`¿Eliminar ${doc.tipo} ${doc.numero}?\n\nEsta acción no se puede deshacer.`, { aceptar: 'Eliminar', peligro: true }))) return;
