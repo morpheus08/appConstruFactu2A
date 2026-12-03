@@ -1,6 +1,43 @@
 (function(CF) {
   let docActualPDFNombre = 'Documento_A4.pdf';
   let docActualPDFId = null;
+  function generarDataUrlQRVerifactu(doc, empresa, importeTotal) {
+      if (typeof window.QRCode !== 'function') {
+        throw new Error('No se pudo cargar la librería para generar el código QR de la AEAT.');
+      }
+      const fechaPartes = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(doc.fecha || ''));
+      const nif = String(empresa.nif || '').trim();
+      const numero = String(doc.numero || '').trim();
+      const importe = Number(importeTotal);
+      if (!fechaPartes || !nif || !numero || !Number.isFinite(importe)) {
+        throw new Error('Faltan datos válidos para generar el código QR de la AEAT.');
+      }
+
+      const parametros = new URLSearchParams({
+        nif,
+        numserie: numero,
+        fecha: `${fechaPartes[3]}-${fechaPartes[2]}-${fechaPartes[1]}`,
+        importe: importe.toFixed(2)
+      });
+      const url = `https://www2.agenciatributaria.gob.es/wlpl/TIKE-CONT/ValidarQR?${parametros.toString()}`;
+      const contenedor = document.createElement('div');
+      try {
+        new window.QRCode(contenedor, {
+          text: url,
+          width: 160,
+          height: 160,
+          correctLevel: window.QRCode.CorrectLevel.M
+        });
+        const canvas = contenedor.querySelector('canvas');
+        if (canvas) return canvas.toDataURL('image/png');
+        const imagen = contenedor.querySelector('img');
+        if (imagen && imagen.src.startsWith('data:image/')) return imagen.src;
+        throw new Error('La librería QR no produjo una imagen.');
+      } catch (error) {
+        throw new Error('No se pudo generar el código QR de la AEAT: ' + error.message);
+      }
+    }
+
 function verPDFDocumento(id) {
       const doc = ConstruFactu.Store.state.documentos.find(d => d.id === id);
       if (!doc || doc.deletedAt) return;
@@ -135,12 +172,24 @@ function verPDFDocumento(id) {
       if (esEmitida) {
         const bottomDiv = document.createElement('div');
         bottomDiv.className = 'no-corte';
+        let datosVerifactuHTML = '';
+        if (window.ConstruFactu.Store.state.VERIFACTU_ENABLED === true && esOficialVerifactu) {
+          const qrDataUrl = generarDataUrlQRVerifactu(doc, empresa, tot.total);
+          datosVerifactuHTML = `
+            <div style="display:flex;align-items:center;gap:12px">
+              <div class="space-y-1">
+              <div class="text-[9px] text-slate-600">Huella SHA-256: <span class="font-mono text-[8px]">${doc.hashVerifactu || ''}</span></div>
+              </div>
+              <img src="${qrDataUrl}" alt="Código QR de validación AEAT" style="display:block;width:80px;height:80px;object-fit:contain" class="h-20 w-20 shrink-0">
+            </div>
+          `;
+        }
         bottomDiv.innerHTML = `
           <div class="pt-4 border-t-2 border-dashed flex items-center justify-between mt-4">
             <div class="space-y-1">
               <div class="text-[10px] font-extrabold text-slate-800 uppercase">${etiquetaEmision}</div>
-              ${esOficialVerifactu ? `<div class="text-[9px] text-slate-600">Huella SHA-256: <span class="font-mono text-[8px]">${doc.hashVerifactu || ''}</span></div>` : ''}
             </div>
+            ${datosVerifactuHTML}
           </div>
         `;
         container.appendChild(bottomDiv);
@@ -270,12 +319,15 @@ function verPDFDocumento(id) {
 
       // ── Datos locales de la factura oficial ──
       if (esEmitida) {
-        asegurar(20); yy += 2;
+        const mostrarDatosVerifactu = window.ConstruFactu.Store.state.VERIFACTU_ENABLED === true && esOficialVerifactu;
+        asegurar(mostrarDatosVerifactu ? 26 : 20); yy += 2;
         pdf.setDrawColor(...C.claro); pdf.setLineWidth(0.4); pdf.setLineDashPattern([1.6, 1.6], 0); pdf.line(L, yy, R, yy); pdf.setLineDashPattern([], 0);
         fuente('bold', 7.5); txt(C.ink); pdf.text(etiquetaEmision, L, yy + 6);
-        if (esOficialVerifactu) {
+        if (window.ConstruFactu.Store.state.VERIFACTU_ENABLED === true && esOficialVerifactu) {
+          const qrDataUrl = generarDataUrlQRVerifactu(d, emp, tot.total);
           fuente('normal', 7); txt(C.gris); pdf.text('Huella SHA-256:', L, yy + 11);
           pdf.setFont('courier', 'normal'); pdf.setFontSize(6); pdf.text(pdfTxt(d.hashVerifactu || ''), L + 20, yy + 11);
+          pdf.addImage(qrDataUrl, 'PNG', R - 22, yy + 1, 21, 21);
         }
       }
 

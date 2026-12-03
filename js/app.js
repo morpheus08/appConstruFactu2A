@@ -1073,12 +1073,18 @@
     }
 
     function actualizarEstadoModoDesarrollador(mensaje, tipo) {
+      const habilitado = ConstruFactu.Store.state.VERIFACTU_ENABLED === true;
+      const controlesActivacion = document.getElementById('cfg-dev-enable-controls');
+      const botonDesactivar = document.getElementById('cfg-dev-disable');
+      if (controlesActivacion) controlesActivacion.classList.toggle('hidden', habilitado);
+      if (botonDesactivar) botonDesactivar.classList.toggle('hidden', !habilitado);
+
       const estado = document.getElementById('cfg-dev-status');
       if (!estado) return;
       if (mensaje) {
         estado.textContent = mensaje;
       } else {
-        estado.textContent = ConstruFactu.Store.state.VERIFACTU_ENABLED === true
+        estado.textContent = habilitado
           ? 'Modo Verifactu Activado.'
           : 'Veri*Factu desactivado.';
       }
@@ -1118,8 +1124,24 @@
       }
     }
 
+    async function desactivarModoDesarrollador() {
+      try {
+        await ConstruFactu.Store.setVerifactuEnabled(false);
+        actualizarEstadoCertificadoVerifactu();
+        actualizarEstadoModoDesarrollador('Módulo fiscal desactivado. Las facturas ya emitidas se conservan.', 'exito');
+        avisar('Módulo fiscal desactivado. Las facturas ya emitidas se conservan.');
+      } catch (error) {
+        const mensaje = error && error.message
+          ? error.message
+          : 'No se pudo desactivar el módulo fiscal.';
+        actualizarEstadoModoDesarrollador(mensaje, 'error');
+        avisar(mensaje, { tipo: 'error' });
+      }
+    }
+
     window.seleccionarPestanaAjustes = seleccionarPestanaAjustes;
     window.activarModoDesarrollador = activarModoDesarrollador;
+    window.desactivarModoDesarrollador = desactivarModoDesarrollador;
 
     function cargarVistaConfig() {
       const state = ConstruFactu.Store.state;

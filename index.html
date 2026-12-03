@@ -906,9 +906,12 @@
             <h3 class="text-xs font-extrabold uppercase tracking-wider text-indigo-950">Avanzado / Administradores</h3>
             <p class="mt-1 text-xs leading-relaxed text-slate-600">El código se comprueba en este dispositivo y no constituye un control de acceso seguro para producción.</p>
           </div>
-          <label for="cfg-dev-code" class="block text-xs font-bold text-slate-700">Código de activación</label>
-          <input id="cfg-dev-code" type="text" autocomplete="off" spellcheck="false" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm">
-          <button type="button" data-click="activarModoDesarrollador" class="w-full rounded-xl bg-indigo-700 py-3 text-xs font-extrabold text-white shadow-sm">Activar Módulo</button>
+          <div id="cfg-dev-enable-controls" class="space-y-3">
+            <label for="cfg-dev-code" class="block text-xs font-bold text-slate-700">Código de activación</label>
+            <input id="cfg-dev-code" type="text" autocomplete="off" spellcheck="false" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm">
+            <button type="button" data-click="activarModoDesarrollador" class="w-full rounded-xl bg-indigo-700 py-3 text-xs font-extrabold text-white shadow-sm">Activar Módulo</button>
+          </div>
+          <button id="cfg-dev-disable" type="button" data-click="desactivarModoDesarrollador" class="hidden w-full rounded-xl border border-rose-300 bg-rose-600 py-3 text-xs font-extrabold text-white shadow-sm transition hover:bg-rose-700">Desactivar Módulo Fiscal</button>
           <p id="cfg-dev-status" role="status" aria-live="polite" class="text-xs font-semibold text-slate-600">Veri*Factu desactivado.</p>
         </section>
       </div>
