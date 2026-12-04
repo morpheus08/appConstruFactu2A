@@ -443,33 +443,59 @@
         botones: [{ id: 'cancelar', texto: 'Cancelar', estilo: 'neutro', accion: c => c(null) },
                   { id: 'aceptar', texto: opc.aceptar || 'Aceptar', estilo: opc.peligro ? 'peligro' : 'primario', accion: (c, campo) => c(campo.value) }] });
     }
-    async function mostrarModalCompra() {
-      const email = String((ConstruFactu.Store.state.auth || {}).email || '');
+  async function mostrarModalCompra() {
+      const emailInicial = String((ConstruFactu.Store.state.auth || {}).email || '').trim();
       const caja = Dialogo._el('div', 'space-y-2');
-      const etiquetaEmail = Dialogo._el('label', 'block text-xs font-bold text-slate-700', 'Email de usuario para indicar en el pago');
+      const etiquetaEmail = Dialogo._el('label', 'block text-xs font-bold text-slate-700', 'Tu email de usuario');
       etiquetaEmail.htmlFor = 'email-licencia';
       const inputEmail = Dialogo._el('input', 'w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm');
       inputEmail.id = 'email-licencia';
       inputEmail.type = 'email';
-      inputEmail.value = email;
+      inputEmail.value = emailInicial;
       inputEmail.readOnly = true;
       caja.append(etiquetaEmail, inputEmail);
 
+      const obtenerEmailActual = () => {
+        const el = document.getElementById('email-licencia');
+        return String((el ? el.value : emailInicial) || '').trim();
+      };
+
       const asunto = 'Solicitud de Licencia ConstruFactu';
-      const cuerpo = 'Hola, he realizado el Bizum para activar mi licencia. Mi email de usuario es: ' + email;
+
       return Dialogo._abrir({
         titulo: 'Activar Licencia PRO',
-        mensaje: 'Para activar tu licencia anual, realiza una transferencia de 49€ por Bizum al número 695709918 indicando tu email. Envíanos el justificante y te enviaremos tu clave de activación en menos de 24h.',
-        extra: { nodo: caja },
-        principal: 'email',
+        mensaje: 'Para activar tu licencia anual de ConstruFactu PRO y recibir las instrucciones de instalación y bienvenida, contacta directamente conmigo. Te ayudaré con la configuración inicial y te enviaré tu código de activación.',
+        extra: {
+          nodo: caja,
+          alCrear: (refs) => {
+            if (refs.whatsapp) {
+              refs.whatsapp.className = 'px-4 py-2.5 rounded-xl font-extrabold text-xs disabled:opacity-40 bg-emerald-600 hover:bg-emerald-700 text-white';
+            }
+          }
+        },
+        principal: 'whatsapp',
         alEscapar: c => c(false),
         botones: [
           { id: 'cerrar', texto: 'Cerrar', estilo: 'neutro', accion: c => c(false) },
           {
-            id: 'email',
-            texto: 'Enviar justificante por Email',
+            id: 'whatsapp',
+            texto: 'Contactar por WhatsApp',
             estilo: 'primario',
             accion: c => {
+              const emailActual = obtenerEmailActual();
+              const textoWhatsApp = `Hola, quiero activar mi licencia PRO de ConstruFactu. Mi email es: ${emailActual}`;
+              const urlWhatsApp = `https://wa.me/34695709918?text=${encodeURIComponent(textoWhatsApp)}`;
+              window.open(urlWhatsApp, '_blank', 'noopener,noreferrer');
+              c(true);
+            }
+          },
+          {
+            id: 'email',
+            texto: 'Enviar Email',
+            estilo: 'primario',
+            accion: c => {
+              const emailActual = obtenerEmailActual();
+              const cuerpo = `Hola, quiero activar mi licencia PRO. Mi email de usuario es: ${emailActual}`;
               window.location.href = `mailto:alfonsoarandagarcia@gmail.com?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo)}`;
               c(true);
             }
