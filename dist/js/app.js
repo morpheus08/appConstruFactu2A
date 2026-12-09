@@ -504,6 +504,66 @@
       });
     }
     window.mostrarModalCompra = mostrarModalCompra;
+    function mostrarRecordatorioPrueba() {
+      const estado = ConstruFactu.Licensing.obtenerEstado();
+      const empresa = ConstruFactu.Store.state.empresa || {};
+      if (empresa.licenciaTipo === 'pro' || !/^PRUEBA/.test(estado.texto)) return Promise.resolve(false);
+
+      const claveRecordatorio = 'construfactu_recordatorio_prueba';
+      try {
+        const ultimoAviso = Number(localStorage.getItem(claveRecordatorio));
+        if (Number.isFinite(ultimoAviso) && Date.now() - ultimoAviso < 24 * 60 * 60 * 1000) {
+          return Promise.resolve(false);
+        }
+        localStorage.setItem(claveRecordatorio, String(Date.now()));
+      } catch (error) {
+        console.error('[licencia] No se pudo guardar la frecuencia del recordatorio:', error);
+      }
+
+      const diasRestantes = Math.max(0, estado.diasRestantes || 0);
+      const facturasRestantes = Math.max(0, estado.facturasRestantes || 0);
+      const pluralizar = (cantidad, singular, plural) => `${cantidad} ${cantidad === 1 ? singular : plural}`;
+      const disponibilidad = `Te quedan ${pluralizar(diasRestantes, 'día de prueba', 'días de prueba')} y ${pluralizar(facturasRestantes, 'factura', 'facturas')}.`;
+      const mensaje = `${disponibilidad} Para no perder tus datos y seguir creando facturas sin límites, activa tu licencia PRO por solo 59€/año. ¡Es menos de lo que cuesta un café a la semana!`;
+
+      return Dialogo._abrir({
+        titulo: 'Estás usando la versión de prueba',
+        mensaje,
+        tipo: 'aviso',
+        principal: 'mas-tarde',
+        alEscapar: cerrar => cerrar(false),
+        extra: {
+          nodo: Dialogo._el('div', 'hidden'),
+          alCrear: refs => {
+            refs.whatsapp.className = 'px-4 py-2.5 rounded-xl font-extrabold text-xs disabled:opacity-40 bg-emerald-600 hover:bg-emerald-700 text-white';
+          }
+        },
+        botones: [
+          { id: 'mas-tarde', texto: 'Más tarde', estilo: 'neutro', accion: cerrar => cerrar(false) },
+          {
+            id: 'whatsapp',
+            texto: 'Contactar por WhatsApp',
+            estilo: 'primario',
+            accion: cerrar => {
+              window.open('https://wa.me/34695709918?text=Hola,%20quiero%20activar%20mi%20licencia%20PRO%20de%20ConstruFactu', '_blank', 'noopener,noreferrer');
+              cerrar(true);
+            }
+          },
+          {
+            id: 'email',
+            texto: 'Enviar Email',
+            estilo: 'primario',
+            accion: cerrar => {
+              const asunto = encodeURIComponent('Activar licencia PRO de ConstruFactu');
+              const cuerpo = encodeURIComponent('Hola, quiero activar mi licencia PRO de ConstruFactu.');
+              window.location.href = `mailto:alfonsoarandagarcia@gmail.com?subject=${asunto}&body=${cuerpo}`;
+              cerrar(true);
+            }
+          }
+        ]
+      });
+    }
+    window.mostrarRecordatorioPrueba = mostrarRecordatorioPrueba;
     function pedirOpcionesBorrado() {
       const caja = Dialogo._el('div', 'space-y-3');
       const crearOpcion = (id, texto, marcada) => {
@@ -612,7 +672,11 @@
       const p = document.getElementById('login-pass').value;
       if (!u || !p) { avisar('Introduce usuario y contraseña.'); return; }
       const r = await ConstruFactu.Auth.iniciarSesion(u, p);
-      if (r.ok) { document.getElementById('login-pass').value = ''; irA('menu'); }
+      if (r.ok) {
+        document.getElementById('login-pass').value = '';
+        irA('menu');
+        await mostrarRecordatorioPrueba();
+      }
       else avisar(r.msg || 'Usuario o contraseña incorrectos.');
     }
 
@@ -1825,6 +1889,7 @@
     window.addEventListener('DOMContentLoaded', async () => {
       await ConstruFactu.Store.init();
       renderLogoEmpresaLogin();
+      if (ConstruFactu.UI.sesionActiva) await mostrarRecordatorioPrueba();
       if (ConstruFactu.FirebaseSync && typeof ConstruFactu.FirebaseSync.autoConectar === 'function') {
         ConstruFactu.FirebaseSync.autoConectar().catch(error => {
           console.error('[FirebaseSync] No se pudo completar la conexión automática:', error);

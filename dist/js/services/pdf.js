@@ -477,42 +477,39 @@ function verPDFDocumento(id) {
       return pdf;
     }
 
-    async function abrirPDFNota(nota) {
-      const ventana = window.open('about:blank', '_blank');
-      if (!ventana) {
-        avisar('El navegador ha bloqueado la pestaña del PDF. Permite ventanas emergentes e inténtalo de nuevo.');
-        return;
+    function abrirEnlacePDF(url) {
+      const enlace = document.createElement('a');
+      enlace.href = url;
+      enlace.target = '_blank';
+      document.body.appendChild(enlace);
+      try {
+        enlace.click();
+      } finally {
+        enlace.remove();
       }
-      ventana.opener = null;
+    }
+
+    async function abrirPDFNota(nota) {
       let blobUrl = null;
       try {
         const pdf = await generarPDFNota(nota);
         blobUrl = URL.createObjectURL(pdf.output('blob'));
-        ventana.location.href = blobUrl;
+        abrirEnlacePDF(blobUrl);
       } catch (error) {
         if (blobUrl) URL.revokeObjectURL(blobUrl);
-        ventana.close();
         avisar('No se pudo generar el PDF: ' + error.message, { tipo: 'error' });
       }
     }
 
     async function descargarArchivoPDFA4() {
-      const ventana = window.open('about:blank', '_blank');
-      if (!ventana) {
-        avisar('El navegador ha bloqueado la pestaña del PDF. Permite ventanas emergentes e inténtalo de nuevo.');
-        return;
-      }
-      ventana.opener = null;
-
       let blobUrl = null;
       try {
         const pdf = await generarPDFVectorial(docActualPDFId);
         const blob = pdf.output('blob');
         blobUrl = URL.createObjectURL(blob);
-        ventana.location.href = blobUrl;
+        abrirEnlacePDF(blobUrl);
       } catch (e) {
         if (blobUrl) URL.revokeObjectURL(blobUrl);
-        ventana.close();
         avisar('No se pudo generar el PDF: ' + e.message);
       }
     }

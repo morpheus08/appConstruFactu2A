@@ -30,20 +30,21 @@
             (d.tipo === 'factura' || d.tipo === 'rectificativa') &&
             ConstruFactu.Documentos.estaEmitido(d)
           ).length;
-          if (emp.licenciaTipo === 'prueba' && facturasEmitidas >= 10) {
-            return { texto: 'PRUEBA AGOTADA', badgeClass: 'bg-rose-100 text-rose-900', desc: 'Has alcanzado el límite de 10 facturas. Activa tu licencia PRO para seguir facturando.', vigente: false };
-          }
-
           const inicio = new Date(emp.fechaCreacionSistema);
           const hoy = new Date();
           const diffTime = hoy - inicio;
           const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
           const diasRestantes = Math.max(0, 15 - diffDays);
-          
-          if (diasRestantes === 0) {
-            return { texto: 'PRUEBA CADUCADA', badgeClass: 'bg-rose-100 text-rose-900', desc: 'Periodo de prueba expirado. Introduce clave PRO.', vigente: false };
+          const facturasRestantes = Math.max(0, 10 - facturasEmitidas);
+
+          if (emp.licenciaTipo === 'prueba' && facturasEmitidas >= 10) {
+            return { texto: 'PRUEBA AGOTADA', badgeClass: 'bg-rose-100 text-rose-900', desc: 'Has alcanzado el límite de 10 facturas. Activa tu licencia PRO para seguir facturando.', vigente: false, diasRestantes, facturasRestantes };
           }
-          return { texto: `PRUEBA (${10 - facturasEmitidas} facturas restantes)`, badgeClass: 'bg-amber-100 text-amber-900', desc: `Te quedan ${diasRestantes} días de prueba gratuita.`, vigente: true };
+
+          if (diasRestantes === 0) {
+            return { texto: 'PRUEBA CADUCADA', badgeClass: 'bg-rose-100 text-rose-900', desc: 'Periodo de prueba expirado. Introduce clave PRO.', vigente: false, diasRestantes, facturasRestantes };
+          }
+          return { texto: `PRUEBA (${facturasRestantes} facturas restantes)`, badgeClass: 'bg-amber-100 text-amber-900', desc: `Te quedan ${diasRestantes} días de prueba gratuita.`, vigente: true, diasRestantes, facturasRestantes };
         },
         async activarClave(clave) {
           const c = clave.trim().toUpperCase();
