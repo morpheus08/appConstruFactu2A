@@ -706,7 +706,7 @@ async function registrarNuevaCuenta() {
     const clave = await ConstruFactu.Auth.registrar(emp, nif, email, pass);
     await ConstruFactu.Store.save();
     try {
-      await emailjs.send("ConstruFactu-Soporte", "template_Welcome_CF", {
+      await emailjs.send("ConstruFatu-Soporte", "template_Welcome_CF", {
         to_email: email,
         to_name: emp,
         clave_recuperacion: clave
