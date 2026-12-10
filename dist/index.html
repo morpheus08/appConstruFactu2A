@@ -1149,35 +1149,39 @@
 
   </div>
 
+<!-- SDKs externas -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<!-- Core -->
 <script src="js/core/namespace.js"></script>
 <script src="js/core/state.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="js/core/money.js"></script>
 <script src="js/core/store.js"></script>
 <script src="js/core/auth.js"></script>
 <script src="js/core/licensing.js"></script>
-<script src="js/modules/clientes.js"></script>
-<script src="js/modules/tarifario.js"></script>
-<script src="js/modules/documentos.js"></script>
-<script src="js/modules/gastos.js"></script>
-<script src="js/modules/fiscal.js"></script>
+
+<!-- Services (Dependencias de app.js) -->
 <script src="js/services/pdf.js"></script>
 <script src="js/services/verifactu.js"></script>
 <script src="js/services/verifactu-xml.js"></script>
 <script src="js/services/verifactu-backup.js"></script>
 <script src="js/services/gestor.js"></script>
 <script src="js/services/xades-signer.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
-<script src="js/app.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
-<script src="js/sync-migration.js"></script>
-<!-- SDK de Firebase (v10 compat) -->
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-
-<!-- Tu script de sincronización -->
 <script src="js/firebase-sync.js"></script>
 
+<!-- Módulos -->
+<script src="js/modules/clientes.js"></script>
+<script src="js/modules/tarifario.js"></script>
+<script src="js/modules/documentos.js"></script>
+<script src="js/modules/gastos.js"></script>
+<script src="js/modules/fiscal.js"></script>
+
+<!-- Migración y App Principal (Al final de todo) -->
+<script src="js/sync-migration.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>
