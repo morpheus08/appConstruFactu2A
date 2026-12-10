@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Manual de bienvenida y usuario de ConstruFactu.">
+  <title>ConstruFactu - Manual de Usuario</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+
+    .manual-sheet {
+      width: min(100% - 2rem, 210mm);
+      min-height: 297mm;
+      margin: 1.5rem auto;
+      padding: 18mm 17mm;
+      background: #fff;
+      box-shadow: 0 16px 40px rgb(15 23 42 / 12%);
+    }
+
+    .manual-chapter {
+      break-before: page;
+      page-break-before: always;
+    }
+
+    figure,
+    .keep-together {
+      break-inside: avoid-page;
+      page-break-inside: avoid;
+    }
+
+    @media print {
+      @page {
+        size: A4;
+        margin: 16mm 15mm 17mm;
+      }
+
+      html {
+        scroll-behavior: auto;
+      }
+
+      body {
+        background: #fff !important;
+        color: #0f172a;
+        font-size: 10.5pt;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .manual-sheet {
+        width: auto;
+        min-height: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      .manual-cover {
+        min-height: 258mm;
+        break-after: page;
+        page-break-after: always;
+        border: 1px solid #e2e8f0 !important;
+        border-top: 10px solid #0f172a !important;
+      }
+
+      .manual-toc {
+        break-after: page;
+        page-break-after: always;
+      }
+
+      .manual-chapter {
+        break-before: page;
+        page-break-before: always;
+      }
+
+      figure,
+      .keep-together {
+        break-inside: avoid-page;
+        page-break-inside: avoid;
+      }
+
+      h1,
+      h2,
+      h3,
+      h4 {
+        break-after: avoid-page;
+        page-break-after: avoid;
+      }
+
+      p,
+      li {
+        orphans: 3;
+        widows: 3;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+    }
+  </style>
+</head>
+<body class="antialiased">
+  <div class="no-print sticky top-0 z-10 border-b border-slate-200 bg-white/95 px-4 py-3 shadow-sm backdrop-blur">
+    <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
+      <p class="text-sm font-bold text-slate-700">Manual de Usuario · ConstruFactu</p>
+      <button type="button" onclick="window.print()" class="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-slate-700">
+        Imprimir / Guardar como PDF
+      </button>
+    </div>
+  </div>
+
+  <main class="px-0 pb-8">
+    <section class="manual-sheet manual-cover flex flex-col justify-between rounded-2xl border border-slate-200 border-t-[10px] border-t-slate-900" aria-labelledby="portada-titulo">
+      <div class="flex flex-col items-center text-center">
+        <img src="assets/icono-app.png" class="w-24 h-24 mx-auto mb-4 object-contain" alt="Icono ConstruFactu">
+        <img src="assets/logo-construfactu.png" class="h-16 mx-auto mb-8 object-contain" alt="ConstruFactu Logo">
+        <h1 id="portada-titulo" class="text-4xl font-extrabold text-slate-900 mt-10">MANUAL DE USUARIO</h1>
+        <p class="text-xl text-slate-600 mt-2">Guía completa para la gestión de tu empresa</p>
+      </div>
+
+      <div class="my-8 overflow-hidden rounded-xl border border-slate-200 shadow-2xl">
+        <img src="assets/manual-pdf/manualPdf (17).png" alt="Pantalla de acceso a ConstruFactu" class="max-w-full h-auto mx-auto border rounded shadow-sm my-4">
+      </div>
+
+      <footer class="flex flex-col justify-between gap-2 border-t border-slate-200 pt-4 text-xs font-semibold text-slate-600 sm:flex-row sm:items-center">
+        <p>Versión del manual: 1.0 - Diciembre 2026</p>
+        <p>Un producto de ConstruFactu</p>
+      </footer>
+    </section>
+
+    <nav class="manual-sheet manual-toc rounded-2xl border border-slate-200" aria-labelledby="indice-titulo">
+      <p class="text-xs font-extrabold uppercase tracking-[0.2em] text-indigo-700">Guía de consulta</p>
+      <h2 id="indice-titulo" class="mt-2 text-3xl font-black tracking-tight text-slate-950">Índice de contenidos</h2>
+      <p class="mt-3 max-w-2xl leading-relaxed text-slate-600">Elige un capítulo para ir directamente a la sección mientras lees este archivo en el navegador.</p>
+      <ol class="mt-8 divide-y divide-slate-200">
+        <li><a class="flex gap-4 py-3 font-semibold text-slate-800 hover:text-indigo-700" href="#capitulo-1"><span class="text-indigo-700">01</span> Primeros pasos y configuración</a></li>
+        <li><a class="flex gap-4 py-3 font-semibold text-slate-800 hover:text-indigo-700" href="#capitulo-2"><span class="text-indigo-700">02</span> El menú principal</a></li>
+        <li><a class="flex gap-4 py-3 font-semibold text-slate-800 hover:text-indigo-700" href="#capitulo-3"><span class="text-indigo-700">03</span> El Tarifario: tu catálogo</a></li>
+        <li><a class="flex gap-4 py-3 font-semibold text-slate-800 hover:text-indigo-700" href="#capitulo-4"><span class="text-indigo-700">04</span> Clientes y proveedores</a></li>
+        <li><a class="flex gap-4 py-3 font-semibold text-slate-800 hover:text-indigo-700" href="#capitulo-5"><span class="text-indigo-700">05</span> Presupuestos y facturas: el editor</a></li>
+        <li><a class="flex gap-4 py-3 font-semibold text-slate-800 hover:text-indigo-700" href="#capitulo-6"><span class="text-indigo-700">06</span> Mediciones y notas: croquis</a></li>
+        <li><a class="flex gap-4 py-3 font-semibold text-slate-800 hover:text-indigo-700" href="#capitulo-7"><span class="text-indigo-700">07</span> Gastos</a></li>
+        <li><a class="flex gap-4 py-3 font-semibold text-slate-800 hover:text-indigo-700" href="#capitulo-8"><span class="text-indigo-700">08</span> Sincronización y copias de seguridad</a></li>
+        <li><a class="flex gap-4 py-3 font-semibold text-slate-800 hover:text-indigo-700" href="#capitulo-9"><span class="text-indigo-700">09</span> Preguntas frecuentes y licencia</a></li>
+      </ol>
+      <aside class="mt-8 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-relaxed text-amber-950">
+        <strong>Consejo para empezar:</strong> configura primero los datos de tu empresa y crea algunos clientes y partidas habituales. Después, prepara una copia de seguridad antes de empezar a trabajar con documentos reales.
+      </aside>
+    </nav>
+
+    <section id="capitulo-1" class="manual-sheet manual-chapter rounded-2xl border border-slate-200" aria-labelledby="titulo-capitulo-1">
+      <header class="mb-6 border-b border-slate-200 pb-5">
+        <p class="text-xs font-extrabold uppercase tracking-[0.2em] text-indigo-700">Capítulo 1</p>
+        <h2 id="titulo-capitulo-1" class="mt-2 text-3xl font-black tracking-tight text-slate-950">Primeros pasos y configuración</h2>
+        <p class="mt-3 leading-relaxed text-slate-600">Deja preparada tu cuenta antes de elaborar el primer presupuesto.</p>
+      </header>
+
+      <h3 class="text-xl font-extrabold text-slate-900">1. Regístrate y accede</h3>
+      <ol class="mt-3 list-decimal space-y-2 pl-6 leading-relaxed text-slate-700">
+        <li>Abre ConstruFactu en un navegador compatible y selecciona <strong>Registrarse</strong>.</li>
+        <li>Introduce el nombre de la empresa o profesional, el NIF/CIF, el correo de acceso y un PIN o contraseña.</li>
+        <li>Al terminar el registro, guarda la <strong>clave de recuperación</strong> que se muestra. Guárdala fuera del dispositivo: sirve para recuperar el acceso si olvidas el PIN.</li>
+        <li>Para entrar más adelante, usa el correo y el PIN con los que registraste la cuenta.</li>
+      </ol>
+      <p class="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm leading-relaxed text-rose-900">
+        No compartas tu PIN ni la clave de recuperación. Si otra persona tiene la clave de recuperación, podría restablecer el PIN.
+      </p>
+
+      <figure class="mt-5">
+        <img src="assets/manual-pdf/manualPdf (17).png" alt="Pantalla de acceso y registro de usuario" class="max-w-full h-auto mx-auto border rounded shadow-sm my-4">
+        <figcaption class="text-center text-xs text-slate-500">Acceso y creación de una cuenta.</figcaption>
+      </figure>
+
+      <h3 class="mt-7 text-xl font-extrabold text-slate-900">2. Completa los datos de tu empresa</h3>
+      <p class="mt-3 leading-relaxed text-slate-700">Desde el menú principal, abre <strong>Ajustes</strong> y entra en <strong>Mi Empresa</strong>. Añade el nombre o razón social, NIF/CIF, dirección fiscal, correo y, si quieres que aparezca en las facturas, el IBAN. Comprueba con calma cada dato: se utilizará en documentos y PDFs.</p>
+      <ul class="mt-3 list-disc space-y-2 pl-6 leading-relaxed text-slate-700">
+        <li>En <strong>Logotipo Empresa</strong>, selecciona una imagen desde tu dispositivo. Guarda los cambios y comprueba la vista previa.</li>
+        <li>El PIN actual solo es necesario si vas a cambiarlo. Escribe el PIN nuevo y guarda la configuración.</li>
+        <li>En <strong>Configuración de Facturación</strong> puedes revisar la serie y el siguiente número. No cambies la serie ni reinicies la numeración después de emitir documentos sin consultar antes con tu asesoría.</li>
+      </ul>
+
+      <figure class="mt-5">
+        <img src="assets/manual-pdf/manualPdf (18).png" alt="Ajustes de empresa y datos fiscales" class="max-w-full h-auto mx-auto border rounded shadow-sm my-4">
+        <figcaption class="text-center text-xs text-slate-500">Revisa los datos fiscales y de contacto.</figcaption>
+      </figure>
+      <figure>
+        <img src="assets/manual-pdf/manualPdf (20).png" alt="Configuración de facturación y datos de empresa" class="max-w-full h-auto mx-auto border rounded shadow-sm my-4">
+        <figcaption class="text-center text-xs text-slate-500">La serie y el contador requieren especial cuidado.</figcaption>
+      </figure>
+
+      <aside class="mt-5 rounded-xl border border-indigo-100 bg-indigo-50 p-4 text-sm leading-relaxed text-indigo-950">
+        <strong>Usuario Cero:</strong> antes de preparar tu primera factura, abre el PDF de prueba y revisa cómo aparecen el logotipo, la razón social, el NIF y el IBAN.
+      </aside>
+    </section>
+
+    <section id="capitulo-2" class="manual-sheet manual-chapter rounded-2xl border border-slate-200" aria-labelledby="titulo-capitulo-2">
+      <header class="mb-6 border-b border-slate-200 pb-5">
+        <p class="text-xs font-extrabold uppercase tracking-[0.2em] text-indigo-700">Capítulo 2</p>
+        <h2 id="titulo-capitulo-2" class="mt-2 text-3xl font-black tracking-tight text-slate-950">El menú principal</h2>
+        <p class="mt-3 leading-relaxed text-slate-600">Tu punto de partida para consultar y crear la información habitual.</p>
+      </header>
+
+      <p class="leading-relaxed text-slate-700">Al entrar verás el panel principal. En la parte superior se muestra la empresa activa, el acceso a <strong>Ajustes</strong> y el estado de la conexión a la nube. Las tarjetas llevan directamente a cada módulo; los contadores ayudan a localizar rápidamente los documentos y registros.</p>
+      <div class="mt-5 grid gap-3 sm:grid-cols-2">
+        <div class="rounded-xl bg-slate-50 p-4"><strong>Presupuestos</strong><p class="mt-1 text-sm leading-relaxed text-slate-600">Prepara ofertas y valoraciones para tus clientes.</p></div>
+        <div class="rounded-xl bg-slate-50 p-4"><strong>Albaranes</strong><p class="mt-1 text-sm leading-relaxed text-slate-600">Registra entregas y partes de trabajo.</p></div>
+        <div class="rounded-xl bg-slate-50 p-4"><strong>Facturas</strong><p class="mt-1 text-sm leading-relaxed text-slate-600">Consulta facturas, proformas y rectificativas.</p></div>
+        <div class="rounded-xl bg-slate-50 p-4"><strong>Clientes y Gastos</strong><p class="mt-1 text-sm leading-relaxed text-slate-600">Mantén tus contactos y registra compras o tickets.</p></div>
+        <div class="rounded-xl bg-slate-50 p-4"><strong>Tarifario</strong><p class="mt-1 text-sm leading-relaxed text-slate-600">Reutiliza tus precios y partidas frecuentes.</p></div>
+        <div class="rounded-xl bg-slate-50 p-4"><strong>Mediciones y Notas</strong><p class="mt-1 text-sm leading-relaxed text-slate-600">Guarda observaciones y croquis de obra.</p></div>
+      </div>
+      <p class="mt-4 leading-relaxed text-slate-700">También puedes abrir <strong>Mi Estado y Trimestres</strong> para consultar resúmenes de ventas e IVA y exportar información para tu gestoría. Usa el manual de ayuda integrado si necesitas una explicación rápida de un módulo.</p>
+
+      <figure class="mt-5">
+        <img src="assets/manual-pdf/manualPdf (6).png" alt="Menú principal con accesos a los módulos de ConstruFactu" class="max-w-full h-auto mx-auto border rounded shadow-sm my-4">
+        <figcaption class="text-center text-xs text-slate-500">Panel principal y accesos rápidos.</figcaption>
+      </figure>
+    </section>
+
+    <section id="capitulo-3" class="manual-sheet manual-chapter rounded-2xl border border-slate-200" aria-labelledby="titulo-capitulo-3">
+      <header class="mb-6 border-b border-slate-200 pb-5">
+        <p class="text-xs font-extrabold uppercase tracking-[0.2em] text-indigo-700">Capítulo 3</p>
+        <h2 id="titulo-capitulo-3" class="mt-2 text-3xl font-black tracking-tight text-slate-950">El Tarifario: tu catálogo</h2>
+        <p class="mt-3 leading-relaxed text-slate-600">Crea una base de partidas para no tener que escribir los mismos conceptos en cada documento.</p>
+      </header>
+
+      <ol class="list-decimal space-y-3 pl-6 leading-relaxed text-slate-700">
+        <li>Abre <strong>Tarifario</strong> y pulsa <strong>Nueva partida / precio</strong>.</li>
+        <li>Indica el capítulo (por ejemplo, Albañilería), una descripción clara, la unidad (m², hora, unidad, etc.) y el precio unitario.</li>
+        <li>Guarda la partida. Puedes buscar por texto, filtrar por capítulo, editarla o eliminarla desde el listado.</li>
+        <li>Al preparar un documento, selecciona una partida del tarifario en la línea correspondiente. Revisa la cantidad y el precio antes de guardar.</li>
+      </ol>
+
+      <div class="mt-5 rounded-xl border border-slate-200 p-4">
+        <h3 class="font-extrabold text-slate-900">Importar y exportar</h3>
+        <p class="mt-2 text-sm leading-relaxed text-slate-700">Usa <strong>Importar Excel / CSV</strong> para cargar una tabla existente y <strong>Exportar CSV</strong> para guardar una copia que puedas abrir en una hoja de cálculo. Si vas a importar, revisa los encabezados y el formato de la plantilla disponible en la aplicación. Conserva una copia del archivo original antes de hacer cambios masivos.</p>
+      </div>
+
+      <figure class="mt-5">
+        <img src="assets/manual-pdf/manualPdf (2).png" alt="Listado o formulario del tarifario" class="max-w-full h-auto mx-auto border rounded shadow-sm my-4">
+        <figcaption class="text-center text-xs text-slate-500">Organiza las partidas por capítulo, unidad y precio.</figcaption>
+      </figure>
+    </section>
+
+    <section id="capitulo-4" class="manual-sheet manual-chapter rounded-2xl border border-slate-200" aria-labelledby="titulo-capitulo-4">
+      <header class="mb-6 border-b border-slate-200 pb-5">
+        <p class="text-xs font-extrabold uppercase tracking-[0.2em] text-indigo-700">Capítulo 4</p>
+        <h2 id="titulo-capitulo-4" class="mt-2 text-3xl font-black tracking-tight text-slate-950">Clientes y proveedores</h2>
+        <p class="mt-3 leading-relaxed text-slate-600">Registra tus contactos una vez y reutilízalos en presupuestos, facturas y gastos.</p>
+      </header>
+
+      <h3 class="text-xl font-extrabold text-slate-900">Dar de alta un cliente</h3>
+      <p class="mt-3 leading-relaxed text-slate-700">Entra en <strong>Clientes</strong> y pulsa <strong>Nuevo Cliente</strong>. El nombre o razón social es obligatorio. Completa también, cuando dispongas de ellos, NIF/CIF, dirección, código postal, población, teléfono, correo y observaciones (por ejemplo, condiciones de pago). Guarda la ficha y selecciónala al crear un documento. Desde el editor también puedes añadir un cliente nuevo sin salir del flujo.</p>
+
+      <figure class="mt-5">
+        <img src="assets/manual-pdf/manualPdf (1).png" alt="Listado de clientes" class="max-w-full h-auto mx-auto border rounded shadow-sm my-4">
+        <figcaption class="text-center text-xs text-slate-500">Listado para localizar, editar o crear clientes.</figcaption>
+      </figure>
+
+      <h3 class="mt-7 text-xl font-extrabold text-slate-900">Añadir un proveedor</h3>
+      <p class="mt-3 leading-relaxed text-slate-700">Los proveedores se seleccionan desde el formulario de <strong>Gastos / Compras</strong>. Pulsa <strong>Nuevo</strong> junto al selector de proveedor, introduce el nombre y guarda. Después podrás elegirlo al registrar otros gastos. Si la factura del proveedor incluye NIF, número de documento y fecha, añádelos para que el registro quede más completo.</p>
+
+      <figure class="mt-5">
+        <img src="assets/manual-pdf/manualPdf (3).png" alt="Formulario de cliente o proveedor" class="max-w-full h-auto mx-auto border rounded shadow-sm my-4">
+        <figcaption class="text-center text-xs text-slate-500">Completa los datos disponibles y revisa que estén escritos correctamente.</figcaption>
+      </figure>
+    </section>
+
+    <section id="capitulo-5" class="manual-sheet manual-chapter rounded-2xl border border-slate-200" aria-labelledby="titulo-capitulo-5">
+      <header class="mb-6 border-b border-slate-200 pb-5">
+        <p class="text-xs font-extrabold uppercase tracking-[0.2em] text-indigo-700">Capítulo 5</p>
+        <h2 id="titulo-capitulo-5" class="mt-2 text-3xl font-black tracking-tight text-slate-950">Presupuestos y facturas: el editor</h2>
+        <p class="mt-3 leading-relaxed text-slate-600">Construye documentos claros, revisa los importes y decide cuándo guardar o emitir.</p>
+      </header>
+
+      <h3 class="text-xl font-extrabold text-slate-900">Crear un documento</h3>
+      <ol class="mt-3 list-decimal space-y-2 pl-6 leading-relaxed text-slate-700">
+        <li>Abre <strong>Presupuestos</strong>, <strong>Albaranes</strong> o <strong>Facturas</strong> y pulsa <strong>Nuevo documento</strong>.</li>
+        <li>Elige al cliente y completa la obra o referencia, fecha y tipo de IVA aplicable.</li>
+        <li>Añade una o varias líneas. Puedes escribir una partida o seleccionarla desde el menú <strong>Tarifario</strong>. Indica cantidad, unidad y precio.</li>
+        <li>Comprueba las líneas, la base imponible, el IVA y el total antes de guardar.</li>
+        <li>Usa <strong>Guardar cambios</strong> para conservar el borrador. Abre <strong>Vista preliminar / PDF A4</strong> para revisar la presentación y después imprimir o guardar el PDF.</li>
+      </ol>
+
+      <figure class="mt-5">
+        <img src="assets/manual-pdf/manualPdf (27).png" alt="Inicio del editor de presupuestos y facturas" class="max-w-full h-auto mx-auto border rounded shadow-sm my-4">
+        <figcaption class="text-center text-xs text-slate-500">Selecciona el cliente y los datos básicos del documento.</figcaption>
+      </figure>
+      <figure>
+        <img src="assets/manual-pdf/manualPdf (28).png" alt="Líneas y partidas en el editor de documentos" class="max-w-full h-auto mx-auto border rounded shadow-sm my-4">
+        <figcaption class="text-center text-xs text-slate-500">Añade partidas y revisa cada cantidad y precio.</figcaption>
+      </figure>
+      <figure>
+        <img src="assets/manual-pdf/manualPdf (31).png" alt="Totales y opciones del documento" class="max-w-full h-auto mx-auto border rounded shadow-sm my-4">
+        <figcaption class="text-center text-xs text-slate-500">Revisa la base, el IVA y el total antes de guardar.</figcaption>
+      </figure>
+
+      <h3 class="mt-7 text-xl font-extrabold text-slate-900">De presupuesto a proforma y factura</h3>
+      <ul class="mt-3 list-disc space-y-2 pl-6 leading-relaxed text-slate-700">
+        <li>Guarda el presupuesto mientras preparas la oferta. Puedes actualizar su estado según el seguimiento con el cliente.</li>
+        <li>Desde el editor del presupuesto, usa <strong>Pasar a factura proforma</strong> para crear una proforma asociada. Una proforma es un documento previo y no debe confundirse con una factura emitida.</li>
+        <li>Cuando corresponda facturar, crea o abre la factura y utiliza la acción de emisión disponible. La aplicación asigna la numeración y bloquea el documento emitido para evitar cambios accidentales.</li>
+        <li>Si Veri*Factu está habilitado en tu instalación, pueden aparecer controles y datos fiscales adicionales. La emisión y sus obligaciones deben revisarse conforme a la normativa y con tu asesoría.</li>
+        <li>Para corregir una factura emitida, utiliza el flujo de rectificativa; no alteres manualmente el documento original.</li>
+      </ul>
+
+      <figure class="mt-5">
+        <img src="assets/manual-pdf/manualPdf (32).png" alt="Acciones para guardar, convertir o emitir el documento" class="max-w-full h-auto mx-auto border rounded shadow-sm my-4">
+        <figcaption class="text-center text-xs text-slate-500">Las acciones disponibles dependen del tipo y estado del documento.</figcaption>
+      </figure>
+      <figure>
+        <img src="assets/manual-pdf/manualPdf (34).png" alt="Vista previa del documento en formato A4" class="max-w-full h-auto mx-auto border rounded shadow-sm my-4">
+        <figcaption class="text-center text-xs text-slate-500">Comprueba el PDF antes de imprimirlo o enviarlo.</figcaption>
+      </figure>
+    </section>
+
+    <section id="capitulo-6" class="manual-sheet manual-chapter rounded-2xl border border-slate-200" aria-labelledby="titulo-capitulo-6">
+      <header class="mb-6 border-b border-slate-200 pb-5">
+        <p class="text-xs font-extrabold uppercase tracking-[0.2em] text-indigo-700">Capítulo 6</p>
+        <h2 id="titulo-capitulo-6" class="mt-2 text-3xl font-black tracking-tight text-slate-950">Mediciones y notas: croquis</h2>
+        <p class="mt-3 leading-relaxed text-slate-600">Anota detalles de la obra y acompáñalos con un dibujo sencillo.</p>
+      </header>
+
+      <ol class="list-decimal space-y-3 pl-6 leading-relaxed text-slate-700">
+        <li>Entra en <strong>Mediciones y Notas</strong> y pulsa <strong>Nueva Nota</strong>.</li>
+        <li>Indica fecha, cliente y obra o referencia. Escribe las medidas, materiales o instrucciones que quieras recordar.</li>
+        <li>Dibuja en el lienzo con el dedo en un móvil o con el ratón en un ordenador. Puedes cambiar el color, activar la goma o limpiar el lienzo para empezar de nuevo.</li>
+        <li>Pulsa <strong>Guardar Nota</strong>. Para compartirla o archivarla, utiliza <strong>Generar PDF</strong>.</li>
+      </ol>
+      <p class="mt-4 leading-relaxed text-slate-700">El croquis es una ayuda visual para tu trabajo; acompáñalo de medidas y texto cuando sea importante que otra persona entienda el detalle sin estar presente.</p>
+
+      <figure class="mt-5">
+        <img src="assets/manual-pdf/manualPdf (8).png" alt="Listado de mediciones y notas de obra" class="max-w-full h-auto mx-auto border rounded shadow-sm my-4">
+        <figcaption class="text-center text-xs text-slate-500">Consulta las notas guardadas y crea una nueva.</figcaption>
+      </figure>
+      <figure>
+        <img src="assets/manual-pdf/manualPdf (9).png" alt="Editor de nota con mediciones y observaciones" class="max-w-full h-auto mx-auto border rounded shadow-sm my-4">
+        <figcaption class="text-center text-xs text-slate-500">Asocia la nota con un cliente y una obra.</figcaption>
+      </figure>
+      <figure>
+        <img src="assets/manual-pdf/manualPdf (10).png" alt="Lienzo para dibujar un croquis de obra" class="max-w-full h-auto mx-auto border rounded shadow-sm my-4">
+        <figcaption class="text-center text-xs text-slate-500">Dibuja el croquis con el dedo o el ratón.</figcaption>
+      </figure>
+    </section>
+
+    <section id="capitulo-7" class="manual-sheet manual-chapter rounded-2xl border border-slate-200" aria-labelledby="titulo-capitulo-7">
+      <header class="mb-6 border-b border-slate-200 pb-5">
+        <p class="text-xs font-extrabold uppercase tracking-[0.2em] text-indigo-700">Capítulo 7</p>
+        <h2 id="titulo-capitulo-7" class="mt-2 text-3xl font-black tracking-tight text-slate-950">Gastos</h2>
+        <p class="mt-3 leading-relaxed text-slate-600">Registra compras, facturas de proveedor y tickets para tenerlos localizados.</p>
+      </header>
+
+      <ol class="list-decimal space-y-3 pl-6 leading-relaxed text-slate-700">
+        <li>Entra en <strong>Gastos</strong> y pulsa <strong>Registrar Gasto</strong>.</li>
+        <li>Selecciona un proveedor o créalo desde el botón <strong>Nuevo</strong>. Completa el NIF y número de factura si aparecen en el justificante.</li>
+        <li>Indica fecha, categoría, concepto, observaciones, base e IVA. Revisa el total calculado.</li>
+        <li>Si tienes una foto del ticket o factura, usa el selector de imagen para adjuntarla. En móvil puede abrirse la cámara según el navegador y los permisos del dispositivo.</li>
+        <li>Guarda el gasto. Desde el listado puedes buscarlo, editarlo o abrir la imagen adjunta.</li>
+      </ol>
+      <p class="mt-4 leading-relaxed text-slate-700">Los gastos registrados se utilizan en los resúmenes de IVA y en las exportaciones para gestoría. Conserva también los justificantes originales y confirma con tu asesoría qué datos y documentos debes guardar.</p>
+
+      <figure class="mt-5">
+        <img src="assets/manual-pdf/manualPdf (14).png" alt="Registro de un gasto y justificante" class="max-w-full h-auto mx-auto border rounded shadow-sm my-4">
+        <figcaption class="text-center text-xs text-slate-500">Añade la información del gasto y, si procede, una fotografía.</figcaption>
+      </figure>
+    </section>
+
+    <section id="capitulo-8" class="manual-sheet manual-chapter rounded-2xl border border-slate-200" aria-labelledby="titulo-capitulo-8">
+      <header class="mb-6 border-b border-slate-200 pb-5">
+        <p class="text-xs font-extrabold uppercase tracking-[0.2em] text-indigo-700">Capítulo 8</p>
+        <h2 id="titulo-capitulo-8" class="mt-2 text-3xl font-black tracking-tight text-slate-950">Sincronización y copias de seguridad</h2>
+        <p class="mt-3 leading-relaxed text-slate-600">La nube te ayuda a compartir información entre dispositivos; la copia descargada te ayuda a recuperar tus datos.</p>
+      </header>
+
+      <h3 class="text-xl font-extrabold text-slate-900">Vincular el móvil y el ordenador</h3>
+      <ol class="mt-3 list-decimal space-y-2 pl-6 leading-relaxed text-slate-700">
+        <li>En el primer dispositivo, abre <strong>Ajustes → Nube y Copias → Sincronización en la Nube</strong> y pulsa <strong>Abrir Sincronización</strong>.</li>
+        <li>Guarda el <strong>Código Nube</strong> que aparece. Es un código de vinculación: compártelo solo con los dispositivos de confianza de tu empresa.</li>
+        <li>En el segundo dispositivo, abre la aplicación, entra en el mismo módulo y escribe el código en <strong>Vincular con otro código</strong>. Pulsa <strong>Vincular este dispositivo</strong>.</li>
+        <li>Necesitas conexión a internet para vincular y sincronizar. Cuando esté conectado, la aplicación mostrará el estado de la nube; también puedes pulsar <strong>Sincronizar ahora</strong>.</li>
+      </ol>
+      <p class="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-relaxed text-amber-950">Vincular dispositivos puede combinar datos. Si el dispositivo muestra un error o no reconoces el código, no sigas probando códigos al azar: comprueba la conexión y pide ayuda antes de restaurar o sobrescribir datos.</p>
+
+      <figure class="mt-5">
+        <img src="assets/manual-pdf/manualPdf (22).png" alt="Panel de sincronización y código para vincular dispositivos" class="max-w-full h-auto mx-auto border rounded shadow-sm my-4">
+        <figcaption class="text-center text-xs text-slate-500">Usa el mismo Código Nube para vincular los dispositivos que quieras compartir.</figcaption>
+      </figure>
+
+      <h3 class="mt-7 text-xl font-extrabold text-slate-900">Descargar y restaurar copias</h3>
+      <ul class="mt-3 list-disc space-y-2 pl-6 leading-relaxed text-slate-700">
+        <li>En <strong>Ajustes → Nube y Copias → Copias de Seguridad</strong>, pulsa <strong>Descargar archivo (.JSON) en dispositivo</strong> y guarda el archivo en una ubicación segura, preferiblemente también fuera del dispositivo.</li>
+        <li>También puedes enviar la copia por correo para archivarla. Revisa el destinatario antes de enviarla: el archivo contiene información de tu empresa y tus registros.</li>
+        <li>Para recuperar datos, usa <strong>Restaurar desde Archivo JSON</strong> y selecciona una copia válida. Antes de restaurar, descarga una copia del estado actual por si necesitas volver atrás.</li>
+        <li>Si el módulo Veri*Factu está disponible y habilitado, puede aparecer una sección adicional de copia fiscal. Es una copia específica de registros fiscales y no sustituye a la copia JSON general.</li>
+      </ul>
+      <aside class="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm leading-relaxed text-rose-900">
+        Un archivo de copia puede incluir datos personales, documentos e imágenes adjuntas. Guárdalo con acceso restringido y no lo publiques ni lo envíes a destinatarios no autorizados.
+      </aside>
+
+      <figure class="mt-5">
+        <img src="assets/manual-pdf/manualPdf (24).png" alt="Opciones de copias de seguridad" class="max-w-full h-auto mx-auto border rounded shadow-sm my-4">
+        <figcaption class="text-center text-xs text-slate-500">Descarga las copias periódicamente y comprueba dónde quedan guardadas.</figcaption>
+      </figure>
+    </section>
+
+    <section id="capitulo-9" class="manual-sheet manual-chapter rounded-2xl border border-slate-200" aria-labelledby="titulo-capitulo-9">
+      <header class="mb-6 border-b border-slate-200 pb-5">
+        <p class="text-xs font-extrabold uppercase tracking-[0.2em] text-indigo-700">Capítulo 9</p>
+        <h2 id="titulo-capitulo-9" class="mt-2 text-3xl font-black tracking-tight text-slate-950">Preguntas frecuentes y licencia</h2>
+        <p class="mt-3 leading-relaxed text-slate-600">Respuestas rápidas para seguir trabajando con tranquilidad.</p>
+      </header>
+
+      <div class="space-y-5">
+        <article class="keep-together">
+          <h3 class="font-extrabold text-slate-900">¿Qué pasa si me quedo sin internet en la obra?</h3>
+          <p class="mt-2 leading-relaxed text-slate-700">Los datos guardados en el dispositivo permanecen en ese dispositivo y puedes consultar o introducir información local. Sin internet no se actualiza la nube ni podrás vincular otro dispositivo, enviar correo o buscar actualizaciones. Algunas funciones que dependen de librerías externas pueden requerir conexión si todavía no se han cargado. Cuando vuelva la conexión, revisa el estado y sincroniza. Haz copias locales con frecuencia: la nube no sustituye a una copia independiente.</p>
+        </article>
+
+        <article class="keep-together">
+          <h3 class="font-extrabold text-slate-900">¿Cómo activo mi licencia PRO?</h3>
+          <ol class="mt-2 list-decimal space-y-2 pl-6 leading-relaxed text-slate-700">
+            <li>Abre <strong>Ajustes → Nube y Copias → Suscripción y Licencia</strong>.</li>
+            <li>Pulsa <strong>Comprar Licencia PRO</strong> y sigue las instrucciones que muestra la aplicación para solicitar la clave.</li>
+            <li>Cuando recibas tu clave, introdúcela en el campo de licencia y pulsa <strong>Activar</strong>.</li>
+            <li>Comprueba que el estado cambió a PRO activa y revisa la fecha de vigencia que aparece en Ajustes.</li>
+          </ol>
+          <figure class="mt-4">
+            <img src="assets/manual-pdf/manualPdf (25).png" alt="Suscripción y activación de la licencia PRO" class="max-w-full h-auto mx-auto border rounded shadow-sm my-4">
+            <figcaption class="text-center text-xs text-slate-500">Introduce la clave de licencia recibida en la sección Suscripción y Licencia.</figcaption>
+          </figure>
+        </article>
+
+        <article class="keep-together">
+          <h3 class="font-extrabold text-slate-900">¿Qué pasa si caduca la prueba o la licencia?</h3>
+          <p class="mt-2 leading-relaxed text-slate-700">La prueba está sujeta al plazo y a los límites que indica la aplicación. La licencia PRO tiene la vigencia que aparece en Ajustes. Si caduca, algunas operaciones pueden quedar limitadas hasta renovar o activar una clave válida; la aplicación no borra automáticamente tus facturas por este motivo. Descarga una copia de seguridad y contacta con el canal de soporte indicado por el proveedor.</p>
+        </article>
+
+        <article class="keep-together">
+          <h3 class="font-extrabold text-slate-900">¿Cómo recupero el acceso si olvido el PIN?</h3>
+          <p class="mt-2 leading-relaxed text-slate-700">Usa la opción de recuperación de la pantalla de acceso y la clave de recuperación que guardaste al registrarte. Si no conservas esa clave, contacta con soporte; nunca envíes tu PIN actual por correo.</p>
+        </article>
+      </div>
+
+      <aside class="mt-7 rounded-xl border border-slate-300 bg-slate-50 p-4 text-sm leading-relaxed text-slate-700">
+        <strong>Nota importante:</strong> ConstruFactu es una herramienta de gestión. Esta guía no es asesoramiento fiscal ni legal y no garantiza por sí sola el cumplimiento de obligaciones tributarias. Verifica los datos, las series, el tratamiento del IVA y los requisitos de facturación con tu asesoría y con la normativa vigente.
+      </aside>
+    </section>
+  </main>
+</body>
+</html>

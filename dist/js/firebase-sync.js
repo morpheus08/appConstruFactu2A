@@ -147,11 +147,15 @@
     }
 
     function limpiarImagenesParaNube(payload) {
+        const empresa = payload.empresa && typeof payload.empresa === 'object'
+            ? { ...payload.empresa, logo: null }
+            : payload.empresa;
+        if (empresa && typeof empresa === 'object' && !Array.isArray(empresa)) {
+            delete empresa.verifactuConfig;
+        }
         return {
             ...payload,
-            empresa: payload.empresa && typeof payload.empresa === 'object'
-                ? { ...payload.empresa, logo: null }
-                : payload.empresa,
+            empresa,
             notas: (Array.isArray(payload.notas) ? payload.notas : []).map(nota => ({
                 ...nota,
                 croquis: null
@@ -175,16 +179,35 @@
         return 0;
     }
 
+    function conservarConfigVerifactuLocal(empresa, empresaLocal) {
+        if (!empresa || typeof empresa !== 'object' || Array.isArray(empresa)) return empresa;
+        const resultado = { ...empresa };
+        delete resultado.verifactuConfig;
+        if (empresaLocal && Object.prototype.hasOwnProperty.call(empresaLocal, 'verifactuConfig')) {
+            resultado.verifactuConfig = empresaLocal.verifactuConfig;
+        }
+        return resultado;
+    }
+
     function fusionarEmpresa(local, remota) {
         if (!remota) return { empresa: local, cambio: false };
-        if (!local) return { empresa: copiarConImagenesLocalesSiFaltan(remota, local, remota, ['logo']), cambio: true };
+        if (!local) {
+            const empresaRemota = copiarConImagenesLocalesSiFaltan(remota, local, remota, ['logo']);
+            return { empresa: conservarConfigVerifactuLocal(empresaRemota, local), cambio: true };
+        }
 
         const tiempoLocal = tiempoActualizado(local.updatedAt);
         const tiempoRemoto = tiempoActualizado(remota.updatedAt);
-        if (!tiempoLocal || !Object.prototype.hasOwnProperty.call(remota, 'updatedAt') || tiempoRemoto > tiempoLocal) {
-            return { empresa: copiarConImagenesLocalesSiFaltan(remota, local, remota, ['logo']), cambio: true };
-        }
-        return { empresa: copiarConImagenesLocalesSiFaltan(local, local, remota, ['logo']), cambio: false };
+        const reemplazarConRemota = !tiempoLocal ||
+            !Object.prototype.hasOwnProperty.call(remota, 'updatedAt') ||
+            tiempoRemoto > tiempoLocal;
+        const elegida = reemplazarConRemota
+            ? copiarConImagenesLocalesSiFaltan(remota, local, remota, ['logo'])
+            : copiarConImagenesLocalesSiFaltan(local, local, remota, ['logo']);
+        return {
+            empresa: conservarConfigVerifactuLocal(elegida, local),
+            cambio: reemplazarConRemota
+        };
     }
 
     function copiarObjeto(valor) {
@@ -519,12 +542,14 @@
             estadoLocal.catalogoPrecios = tarifarioRemoto;
             estadoLocal.tarifario = tarifarioRemoto;
             if (datosNube.empresa && typeof datosNube.empresa === 'object' && !Array.isArray(datosNube.empresa)) {
+                const empresaLocal = estadoLocal.empresa;
                 estadoLocal.empresa = copiarConImagenesLocalesSiFaltan(
                     datosNube.empresa,
-                    estadoLocal.empresa,
+                    empresaLocal,
                     datosNube.empresa,
                     ['logo']
                 );
+                estadoLocal.empresa = conservarConfigVerifactuLocal(estadoLocal.empresa, empresaLocal);
                 empresaCambiada = true;
             }
             fusionarContadoresVerifactu(estadoLocal, datosNube, true);

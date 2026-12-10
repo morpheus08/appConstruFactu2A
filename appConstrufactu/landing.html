@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ConstruFactu — La app de gestión que funciona hasta en el sótano de una obra</title>
+  <meta name="description" content="Presupuestos, facturas, fotos y croquis sin necesidad de internet. Todo en tu móvil para autónomos, instaladores y reformas.">
+  <meta name="theme-color" content="#18202C">
+  <link rel="icon" type="image/png" href="assets/icono-app.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            grafito: '#18202C',
+            grafitoLight: '#232E3F',
+            obra: '#E85D04',
+            obraHover: '#C2410C',
+            hormigon: '#F7F8FA',
+            perfil: '#D5DCE4',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tnum {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-hormigon text-grafito antialiased selection:bg-obra selection:text-white">
+
+  <!-- 1. CABECERA -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-perfil">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <a href="#" class="flex items-center gap-3 min-w-0">
+        <img src="assets/icono-app.png" alt="Icono ConstruFactu" class="w-9 h-9 rounded-lg object-contain shrink-0 border border-perfil/60 bg-white p-0.5"
+             onerror="this.onerror=null;this.src='https://placehold.co/72x72/18202C/E85D04?text=CF';">
+        <img src="assets/logo-construfactu.png" alt="ConstruFactu" class="h-8 sm:h-9 w-auto object-contain"
+             onerror="this.onerror=null;this.src='https://placehold.co/240x64/FFFFFF/18202C?text=ConstruFactu';">
+      </a>
+      <a href="index.html"
+         class="shrink-0 inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-obra hover:bg-obraHover text-white font-extrabold text-xs sm:text-sm tracking-tight shadow-sm transition active:scale-[0.98]">
+        Entrar a la App
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <!-- HERO SECTION + 2. BOTÓN DE ACCIÓN PRINCIPAL (CTA) -->
+    <section class="bg-grafito text-white relative overflow-hidden">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 pt-10 pb-14 sm:pt-16 sm:pb-20">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+          
+          <!-- Columna de Texto y Conversión -->
+          <div class="lg:col-span-7 space-y-6 text-left">
+            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-grafitoLight border border-slate-700 text-xs font-bold text-amber-400">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              100% Operativo sin internet · Preparado para cuando entre en vigor Veri*factu
+            </div>
+
+            <h1 class="text-3xl sm:text-5xl font-black tracking-tight leading-[1.12] text-white">
+              La app de gestión que funciona hasta en el <span class="text-obra">sótano de una obra</span>
+            </h1>
+
+            <p class="text-base sm:text-xl text-slate-300 font-medium leading-relaxed max-w-2xl">
+              Presupuestos, facturas, fotos y croquis sin necesidad de internet. Todo en tu móvil.
+            </p>
+
+            <!-- CTA Principal -->
+            <div class="pt-2 space-y-3">
+              <a href="index.html"
+                 class="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-8 py-4 sm:py-5 rounded-2xl bg-obra hover:bg-obraHover text-white font-black text-base sm:text-lg shadow-lg shadow-orange-950/40 transition transform active:scale-[0.99]">
+                <span>Probar ConstruFactu Gratis</span>
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
+                </svg>
+              </a>
+              <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400 font-medium">
+                <span>✓ Acceso inmediato sin tarjeta</span>
+                <span>✓ Tus datos se guardan en tu móvil</span>
+                <span>✓ PDF A4 en 1 toque</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Columna Visual (Vista previa limpia de la App en móvil) -->
+          <div class="lg:col-span-5 flex justify-center">
+            <div class="w-full max-w-[320px] bg-white text-grafito rounded-[2rem] p-3.5 shadow-2xl border-4 border-slate-700">
+              <div class="bg-hormigon rounded-[1.4rem] p-3.5 space-y-2.5 border border-perfil">
+                <div class="flex items-center justify-between bg-white p-2.5 rounded-xl border border-perfil">
+                  <div class="flex items-center gap-2.5">
+                    <img src="assets/icono-app.png" alt="CF" class="w-8 h-8 rounded-lg object-contain bg-grafito p-1"
+                         onerror="this.onerror=null;this.src='https://placehold.co/64x64/18202C/E85D04?text=CF';">
+                    <div>
+                      <div class="text-xs font-extrabold text-grafito">ConstruFactu</div>
+                      <div class="text-[10px] font-semibold text-emerald-700">● Modo Local sin conexión</div>
+                    </div>
+                  </div>
+                  <span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-amber-100 text-amber-900">PRO</span>
+                </div>
+
+                <div class="bg-white p-3 rounded-xl border border-perfil flex items-center justify-between">
+                  <div>
+                    <div class="text-[10px] font-bold uppercase text-slate-400">Presupuesto rápido</div>
+                    <div class="text-xs font-extrabold text-grafito">Reforma Integral Baño</div>
+                  </div>
+                  <div class="text-xs font-black text-obra tnum">1.276,00 €</div>
+                </div>
+
+                <div class="bg-white p-3 rounded-xl border border-perfil flex items-center justify-between">
+                  <div>
+                    <div class="text-[10px] font-bold uppercase text-slate-400">Tarifario y Partidas</div>
+                    <div class="text-xs font-extrabold text-grafito">Alicatado porcelánico m²</div>
+                  </div>
+                  <div class="text-xs font-black text-grafito tnum">32,00 €/m²</div>
+                </div>
+
+                <div class="bg-grafito text-white p-3 rounded-xl flex items-center justify-between">
+                  <div>
+                    <div class="text-[10px] font-bold uppercase text-amber-400">Trimestre / Gestoría</div>
+                    <div class="text-xs font-bold">PDFs A4 + CSV listos</div>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-lg bg-obra text-[10px] font-extrabold">Exportar</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. SECCIÓN DE CARACTERÍSTICAS (FEATURES) -->
+    <section id="caracteristicas" class="py-12 sm:py-16 px-4 sm:px-6 max-w-5xl mx-auto">
+      <div class="text-center max-w-2xl mx-auto mb-10 space-y-2">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-obra">Pensada para el terreno real</span>
+        <h2 class="text-2xl sm:text-3xl font-black text-grafito tracking-tight">
+          Resuelve el papeleo en obra antes de llegar a casa
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <!-- Tarjeta 1: Funciona sin Cobertura -->
+        <article class="bg-white p-6 rounded-2xl border border-perfil shadow-sm flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="w-12 h-12 rounded-xl bg-grafito text-obra flex items-center justify-center">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18M8.53 8.53A6 6 0 0117.66 12M5.1 5.1A10.94 10.94 0 0121 9M12 18h.01" />
+              </svg>
+            </div>
+            <div class="inline-block text-[11px] font-extrabold uppercase tracking-wide px-2.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">
+              Tecnología Local-First
+            </div>
+            <h3 class="text-lg font-extrabold text-grafito">Funciona sin Cobertura</h3>
+            <p class="text-sm text-slate-600 leading-relaxed">
+              Trabaja en sótanos, cuartos de contadores o naves sin señal. Todo se guarda al instante en tu dispositivo y tus datos son 100 % tuyos.
+            </p>
+          </div>
+        </article>
+
+        <!-- Tarjeta 2: Tus Precios siempre a mano -->
+        <article class="bg-white p-6 rounded-2xl border border-perfil shadow-sm flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="w-12 h-12 rounded-xl bg-obra/10 text-obra flex items-center justify-center">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+              </svg>
+            </div>
+            <div class="inline-block text-[11px] font-extrabold uppercase tracking-wide px-2.5 py-0.5 rounded bg-orange-50 text-obraHover border border-orange-200">
+              Tarifario inteligente
+            </div>
+            <h3 class="text-lg font-extrabold text-grafito">Tus Precios siempre a mano</h3>
+            <p class="text-sm text-slate-600 leading-relaxed">
+              Organiza tus partidas por capítulos, importa tus tarifas desde Excel y monta presupuestos, albaranes y facturas con cálculo automático de IVA.
+            </p>
+          </div>
+        </article>
+
+        <!-- Tarjeta 3: Haz fotos a los tickets y croquis en la obra -->
+        <article class="bg-white p-6 rounded-2xl border border-perfil shadow-sm flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="w-12 h-12 rounded-xl bg-grafito text-white flex items-center justify-center">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" />
+              </svg>
+            </div>
+            <div class="inline-block text-[11px] font-extrabold uppercase tracking-wide px-2.5 py-0.5 rounded bg-slate-100 text-grafito border border-perfil">
+              Mediciones y Gastos
+            </div>
+            <h3 class="text-lg font-extrabold text-grafito">Haz fotos a los tickets y croquis en la obra</h3>
+            <p class="text-sm text-slate-600 leading-relaxed">
+              Dibuja croquis a mano con el dedo, apunta mediciones al momento y guarda tus tickets de almacén para enviar el trimestre listo a tu gestor.
+            </p>
+          </div>
+        </article>
+      </div>
+    </section>
+<!-- SECCIÓN DE PRECIOS -->
+    <section id="precios" class="py-14 sm:py-20 px-4 sm:px-6 bg-gradient-to-b from-white to-hormigon border-t border-perfil">
+      <div class="max-w-4xl mx-auto">
+        
+        <!-- Encabezado de sección -->
+        <div class="text-center max-w-xl mx-auto mb-10 space-y-2">
+          <span class="inline-block text-xs font-extrabold uppercase tracking-wider text-obra">
+            Sin cuotas ocultas ni permanencias
+          </span>
+          <h2 class="text-2xl sm:text-4xl font-black text-grafito tracking-tight">
+            Precio de Lanzamiento
+          </h2>
+        </div>
+
+        <!-- Card central con borde naranja corporativo -->
+        <div class="max-w-md mx-auto bg-white rounded-3xl border-2 border-obra shadow-xl p-7 sm:p-9 relative">
+          
+          <!-- Etiqueta superior destacada -->
+          <div class="absolute -top-3.5 left-1/2 -translate-x-1/2">
+            <span class="inline-block px-4 py-1 rounded-full bg-obra text-white text-xs font-extrabold uppercase tracking-wider shadow-sm whitespace-nowrap">
+              Oferta especial autónomos y empresas
+            </span>
+          </div>
+
+          <!-- Bloque de precio -->
+          <div class="text-center pt-2 pb-6 border-b border-perfil">
+            <div class="text-4xl sm:text-5xl font-black text-grafito tracking-tight tnum">
+              59 € <span class="text-lg sm:text-xl font-bold text-slate-500">/ año</span>
+            </div>
+            <p class="mt-2 text-sm font-semibold text-slate-600">
+              Menos de 5€ al mes. Todo incluido.
+            </p>
+          </div>
+
+          <!-- Lista de ventajas con ticks verdes -->
+          <ul class="py-6 space-y-3.5 text-sm sm:text-base font-medium text-grafito">
+            <li class="flex items-start gap-3">
+              <span class="shrink-0 text-base leading-none mt-0.5" aria-hidden="true">✅</span>
+              <span><strong>15 días de prueba gratuita</strong> (Sin tarjeta).</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <span class="shrink-0 text-base leading-none mt-0.5" aria-hidden="true">✅</span>
+              <span>Funciona sin internet en la obra.</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <span class="shrink-0 text-base leading-none mt-0.5" aria-hidden="true">✅</span>
+              <span>Sincronización ilimitada entre PC y Móvil.</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <span class="shrink-0 text-base leading-none mt-0.5" aria-hidden="true">✅</span>
+              <span>Actualizaciones automáticas.</span>
+            </li>
+          </ul>
+
+          <!-- Botón grande de llamada a la acción (CTA) -->
+          <div class="space-y-3 pt-1">
+            <a href="index.html"
+               class="w-full inline-flex items-center justify-center gap-2.5 px-6 py-4 rounded-2xl bg-obra hover:bg-obraHover text-white font-black text-base sm:text-lg shadow-lg shadow-orange-950/20 transition transform active:scale-[0.98]">
+              <span>Probar Gratis 15 Días</span>
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
+              </svg>
+            </a>
+
+            <!-- Texto de contacto WhatsApp debajo del botón -->
+            <p class="text-center text-xs text-slate-500 pt-1">
+              ¿Tienes dudas? Contáctanos por WhatsApp al 
+              <a href="https://wa.me/34695709918?text=Hola%2C%20tengo%20dudas%20sobre%20el%20precio%20de%20lanzamiento%20de%20ConstruFactu."
+                 target="_blank" rel="noopener noreferrer"
+                 class="font-bold text-grafito underline decoration-obra decoration-2 underline-offset-2 hover:text-obra transition tnum">
+                695 709 918
+              </a>
+            </p>
+          </div>
+
+        </div>
+      </div>
+    </section>
+    <!-- 4. SECCIÓN DE DESCARGAS -->
+    <section class="px-4 sm:px-6 pb-12 max-w-5xl mx-auto">
+      <div class="bg-white rounded-2xl border border-perfil p-6 sm:p-8 shadow-sm text-center space-y-5">
+        <div class="space-y-1.5">
+          <h2 class="text-xl sm:text-2xl font-extrabold text-grafito">
+            ¿Prefieres tenerla instalada como una app?
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-500">
+            Mientras preparamos las versiones instalables nativas, puedes usar la versión web completa desde ahora mismo o añadirla a tu pantalla de inicio.
+          </p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
+          <!-- Botón Android deshabilitado -->
+          <button type="button" disabled aria-disabled="true"
+                  class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-slate-100 text-slate-400 border border-perfil font-bold text-sm cursor-not-allowed select-none">
+            <svg class="w-5 h-5 text-slate-400" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M17.523 15.3414c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993.0001.5511-.4482.9997-.9993.9997m-11.046 0c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993 0 .5511-.4482.9997-.9993.9997m11.4045-6.02l1.9973-3.4592a.416.416 0 00-.1521-.5676.416.416 0 00-.5676.1521l-2.0223 3.503C15.5902 8.2439 13.8533 7.8508 12 7.8508s-3.5902.3931-5.1367 1.0989L4.841 5.4467a.4161.4161 0 00-.5677-.1521.4157.4157 0 00-.1521.5676l1.9973 3.4592C2.6889 11.1867.3432 14.6589 0 18.761h24c-.3435-4.1021-2.6892-7.5743-6.1185-9.4396" />
+            </svg>
+            <span>Descargar para Android (Próximamente)</span>
+          </button>
+
+          <!-- Botón Windows deshabilitado -->
+          <button type="button" disabled aria-disabled="true"
+                  class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-slate-100 text-slate-400 border border-perfil font-bold text-sm cursor-not-allowed select-none">
+            <svg class="w-4 h-4 text-slate-400" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M0 3.449L9.75 2.1v9.451H0m10.949-9.602L24 0v11.4H10.949M0 12.6h9.75v9.451L0 20.699M10.949 12.6H24V24l-12.9-1.801" />
+            </svg>
+            <span>Descargar para Windows (Próximamente)</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. PRUEBA SOCIAL Y CONTACTO WHATSAPP -->
+    <section class="px-4 sm:px-6 pb-16 max-w-5xl mx-auto">
+      <div class="bg-grafito text-white rounded-3xl p-7 sm:p-10 shadow-xl border border-slate-800 text-center space-y-6">
+        <div class="space-y-2 max-w-2xl mx-auto">
+          <span class="inline-block text-xs font-extrabold uppercase tracking-wider text-obra">
+            Autónomos · Reformistas · Instaladores · Contratistas
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-black leading-tight">
+            Únete a los profesionales que ya no pierden tiempo con el papeleo
+          </h2>
+          <p class="text-sm sm:text-base text-slate-300">
+            ¿Tienes dudas antes de empezar o quieres que te enseñemos cómo funciona en 2 minutos? Escríbenos directo por WhatsApp.
+          </p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3.5">
+          <a href="https://wa.me/34695709918?text=Hola%2C%20vengo%20del%20cartel%20de%20ConstruFactu%20y%20me%20gustar%C3%ADa%20probar%20la%20app."
+             target="_blank" rel="noopener noreferrer"
+             class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm sm:text-base shadow-md transition active:scale-[0.98]">
+            <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+              <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zM12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2z"/>
+            </svg>
+            <span class="tnum">Contactar por WhatsApp · 695 709 918</span>
+          </a>
+
+          <a href="index.html"
+             class="w-full sm:w-auto inline-flex items-center justify-center px-7 py-4 rounded-2xl bg-obra hover:bg-obraHover text-white font-extrabold text-sm sm:text-base transition active:scale-[0.98]">
+            Probar ConstruFactu Gratis
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 6. FOOTER -->
+  <footer class="bg-white border-t border-perfil py-8 px-4 sm:px-6 text-xs text-slate-500">
+    <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-2.5">
+        <img src="assets/icono-app.png" alt="ConstruFactu" class="w-6 h-6 rounded object-contain"
+             onerror="this.onerror=null;this.src='https://placehold.co/48x48/18202C/E85D04?text=CF';">
+        <span class="font-bold text-grafito">ConstruFactu</span>
+        <span>· Gestión de Obra y Veri*factu</span>
+      </div>
+
+      <nav aria-label="Enlaces legales y ayuda" class="flex flex-wrap items-center justify-center gap-5 font-semibold text-slate-600">
+        <a href="index.html#manual" class="hover:text-obra transition">Manual de ayuda</a>
+        <a href="#aviso-legal" onclick="document.getElementById('modal-legal').classList.remove('hidden'); return false;" class="hover:text-obra transition">Aviso legal</a>
+        <span class="text-slate-400">© 2026 ConstruFactu. Todos los derechos reservados.</span>
+      </nav>
+    </div>
+  </footer>
+
+  <!-- MODAL DE AVISO LEGAL -->
+  <div id="modal-legal" class="hidden fixed inset-0 z-50 bg-grafito/80 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-perfil">
+      <div class="flex items-center justify-between border-b border-perfil pb-3">
+        <h3 class="font-extrabold text-base text-grafito">Aviso Legal y Privacidad Local-First</h3>
+        <button onclick="document.getElementById('modal-legal').classList.add('hidden')" class="text-slate-400 hover:text-grafito font-bold text-lg px-2">✕</button>
+      </div>
+      <div class="text-xs text-slate-600 space-y-2.5 leading-relaxed">
+        <p><strong>ConstruFactu</strong> es una herramienta de gestión y facturación diseñada bajo arquitectura <em>Local-First</em>: los datos de clientes, presupuestos, albaranes, facturas y tarifas introducidos por el usuario se almacenan directamente en el almacenamiento local de su propio dispositivo.</p>
+        <p>Para soporte técnico, consultas comerciales o ejercicio de derechos de contacto, puede comunicarse a través del teléfono/WhatsApp <strong>695 709 918</strong>.</p>
+      </div>
+      <div class="pt-2 text-right">
+        <button onclick="document.getElementById('modal-legal').classList.add('hidden')" class="px-5 py-2.5 rounded-xl bg-grafito text-white font-bold text-xs">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

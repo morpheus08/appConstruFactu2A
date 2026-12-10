@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <link rel="icon" type="image/png" href="assets/icono-app.png">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://www.gstatic.com https://apis.google.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.tailwindcss.com; img-src 'self' data: blob: https:; connect-src 'self' https: wss: blob: data:; font-src 'self' data: https://fonts.gstatic.com; manifest-src 'self' data: blob:;">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://www.gstatic.com https://apis.google.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.tailwindcss.com; img-src 'self' data: blob: https:; connect-src 'self' https: wss: blob: data: https://*.workers.dev; font-src 'self' data: https://fonts.gstatic.com; manifest-src 'self' data: blob:;">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -917,6 +917,21 @@
           </div>
           <button id="cfg-dev-disable" type="button" data-click="desactivarModoDesarrollador" class="hidden w-full rounded-xl border border-rose-300 bg-rose-600 py-3 text-xs font-extrabold text-white shadow-sm transition hover:bg-rose-700">Desactivar Módulo Fiscal</button>
           <p id="cfg-dev-status" role="status" aria-live="polite" class="text-xs font-semibold text-slate-600">Veri*Factu desactivado.</p>
+          <div id="cfg-worker-section" class="hidden space-y-3 rounded-xl border border-indigo-200 bg-white p-4">
+            <div>
+              <h4 class="text-xs font-extrabold uppercase tracking-wider text-indigo-950">Entorno Worker Veri*Factu</h4>
+              <p class="mt-1 text-xs leading-relaxed text-slate-600">Esta configuración se guarda solo en este dispositivo y no se sincroniza con la nube.</p>
+            </div>
+            <div>
+              <label for="cfg-worker-url" class="mb-1 block text-xs font-bold text-slate-700">URL del Worker</label>
+              <input id="cfg-worker-url" type="text" autocomplete="url" spellcheck="false" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" placeholder="https://tu-worker.example">
+            </div>
+            <div>
+              <label for="cfg-worker-apikey" class="mb-1 block text-xs font-bold text-slate-700">Token secreto (API Key)</label>
+              <input id="cfg-worker-apikey" type="text" autocomplete="off" spellcheck="false" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
+            </div>
+            <button type="button" data-click="guardarConfiguracionAvanzada" class="w-full rounded-xl bg-indigo-700 py-3 text-xs font-extrabold text-white shadow-sm">Guardar Configuración Avanzada</button>
+          </div>
         </section>
       </div>
       </div>
@@ -1152,7 +1167,9 @@
 <script src="js/services/verifactu-backup.js"></script>
 <script src="js/services/gestor.js"></script>
 <script src="js/services/xades-signer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 <script src="js/app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 <script src="js/sync-migration.js"></script>
 <!-- SDK de Firebase (v10 compat) -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
