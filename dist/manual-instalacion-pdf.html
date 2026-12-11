@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Guía de instalación de ConstruFactu para ordenador y Android, con instrucciones de sincronización.">
+  <title>ConstruFactu - Guía de Instalación</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @page {
+      size: A4;
+      margin: 15mm;
+    }
+
+    body {
+      background: #e2e8f0;
+      color: #1e293b;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    .manual-sheet {
+      width: min(100% - 2rem, 210mm);
+      min-height: 267mm;
+      margin: 1.5rem auto;
+      padding: 18mm 17mm;
+      background: #fff;
+      box-shadow: 0 16px 40px rgb(15 23 42 / 12%);
+    }
+
+    .page-break {
+      break-before: page;
+      page-break-before: always;
+    }
+
+    figure,
+    .keep-together {
+      break-inside: avoid-page;
+      page-break-inside: avoid;
+    }
+
+    @media print {
+      body {
+        background: #fff !important;
+        color: #0f172a;
+        font-size: 12pt;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .manual-sheet {
+        width: auto;
+        min-height: 0;
+        margin: 0;
+        padding: 0;
+        box-shadow: none;
+      }
+
+      .cover {
+        min-height: 255mm;
+        break-after: page;
+        page-break-after: always;
+      }
+
+      .page-break {
+        break-before: page;
+        page-break-before: always;
+      }
+
+      figure img {
+        max-height: 215mm;
+        object-fit: contain;
+      }
+    }
+  </style>
+</head>
+<body class="antialiased">
+  <div class="no-print mx-auto flex max-w-4xl justify-end px-4 pt-5">
+    <button type="button" onclick="window.print()" class="rounded-lg bg-slate-900 px-5 py-3 text-lg font-semibold text-white shadow hover:bg-slate-700 focus:outline-none focus:ring-4 focus:ring-slate-300">
+      Imprimir o guardar como PDF
+    </button>
+  </div>
+
+  <main class="px-2 pb-8">
+    <section class="manual-sheet cover flex flex-col items-center justify-center text-center">
+      <img src="assets/logo-construfactu.png" class="h-16 mx-auto mb-4" alt="Logo de ConstruFactu">
+      <h1 class="mb-4 text-4xl font-extrabold leading-tight text-slate-900 sm:text-5xl">¡Bienvenido a ConstruFactu!</h1>
+      <p class="mb-8 text-2xl font-semibold text-slate-600">Guía de Instalación y Primeros Pasos</p>
+      <p class="max-w-2xl text-xl leading-relaxed text-slate-700">
+        Gracias por confiar en nosotros. Sigue estos sencillos pasos para tener tu app funcionando en tu ordenador y en tu móvil en menos de 5 minutos.
+      </p>
+    </section>
+
+    <section class="manual-sheet page-break">
+      <h2 class="mb-2 text-3xl font-bold text-slate-900">Capítulo 1: Instalación en Ordenador (Windows)</h2>
+      <p class="mb-6 text-lg text-slate-600">Sigue las pantallas del instalador en orden para completar la instalación.</p>
+
+      <figure class="mb-6">
+        <figcaption class="mb-2 text-xl font-semibold">1. Descarga el instalador</figcaption>
+        <img src="assets/manual-instalación/pc-0-descarga.png" alt="Descarga del instalador de ConstruFactu" class="max-w-full h-auto rounded shadow my-4 mx-auto">
+      </figure>
+      <figure class="mb-6">
+        <figcaption class="mb-2 text-xl font-semibold">2. Pantalla de bienvenida</figcaption>
+        <img src="assets/manual-instalación/pc-1-bienvenida.png" alt="Bienvenida del instalador de ConstruFactu" class="max-w-full h-auto rounded shadow my-4 mx-auto">
+      </figure>
+      <figure class="mb-6">
+        <figcaption class="mb-2 text-xl font-semibold">3. Elige la ubicación de instalación</figcaption>
+        <img src="assets/manual-instalación/pc-2-ubicacion.png" alt="Elección de la ubicación de instalación" class="max-w-full h-auto rounded shadow my-4 mx-auto">
+      </figure>
+      <figure class="mb-6">
+        <figcaption class="mb-2 text-xl font-semibold">4. Espera a que termine el progreso</figcaption>
+        <img src="assets/manual-instalación/pc-3-progreso.png" alt="Progreso de instalación de ConstruFactu" class="max-w-full h-auto rounded shadow my-4 mx-auto">
+      </figure>
+      <figure class="mb-6">
+        <figcaption class="mb-2 text-xl font-semibold">5. Finaliza la instalación</figcaption>
+        <img src="assets/manual-instalación/pc-4-finalizar.png" alt="Finalización de la instalación" class="max-w-full h-auto rounded shadow my-4 mx-auto">
+      </figure>
+
+      <aside class="keep-together rounded-lg border-l-8 border-yellow-500 bg-yellow-100 p-5 text-lg leading-relaxed text-yellow-950 shadow">
+        <strong class="block text-xl">Aviso de Windows</strong>
+        Si al abrirlo te sale una pantalla azul de Windows diciendo que no es seguro, pulsa en 'Más información' y luego en 'Ejecutar de todas formas'. Es tu propia aplicación, no es un virus.
+      </aside>
+    </section>
+
+    <section class="manual-sheet page-break">
+      <h2 class="mb-2 text-3xl font-bold text-slate-900">Capítulo 2: Instalación en Móvil (Android)</h2>
+      <p class="mb-6 text-lg text-slate-600">Descarga e instala la aplicación siguiendo estos pasos.</p>
+
+      <figure class="mb-6">
+        <figcaption class="mb-2 text-xl font-semibold">1. Descarga la aplicación</figcaption>
+        <img src="assets/manual-instalación/android-1-descarga.jpg" alt="Descarga de ConstruFactu en Android" class="max-w-full h-auto rounded shadow my-4 mx-auto">
+      </figure>
+      <figure class="mb-6">
+        <figcaption class="mb-2 text-xl font-semibold">2. Inicia la instalación</figcaption>
+        <img src="assets/manual-instalación/android-2-instalar.jpg" alt="Instalación de ConstruFactu en Android" class="max-w-full h-auto rounded shadow my-4 mx-auto">
+      </figure>
+
+      <div class="grid gap-5 md:grid-cols-2">
+        <figure class="keep-together rounded-lg border border-amber-300 bg-amber-50 p-4">
+          <figcaption class="text-xl font-bold text-amber-950">Aviso de Google Play Protect</figcaption>
+          <img src="assets/manual-instalación/android-3-playprotect.jpg" alt="Aviso de Google Play Protect durante la instalación" class="max-w-full h-auto rounded shadow my-4 mx-auto">
+          <p class="text-lg leading-relaxed">Si sale Play Protect, pulsa en 'Más detalles' y luego en 'Instalar sin analizar'.</p>
+        </figure>
+        <figure class="keep-together rounded-lg border border-amber-300 bg-amber-50 p-4">
+          <figcaption class="text-xl font-bold text-amber-950">Aviso en Xiaomi o Redmi</figcaption>
+          <img src="assets/manual-instalación/android-4-miui.jpg" alt="Aviso de seguridad de Xiaomi o Redmi" class="max-w-full h-auto rounded shadow my-4 mx-auto">
+          <p class="text-lg leading-relaxed">Si tu móvil es Xiaomi/Redmi y sale un aviso rojo de 'Aplicación peligrosa', pulsa en 'Saltar'. Es totalmente normal al instalar apps fuera de la tienda oficial.</p>
+        </figure>
+      </div>
+
+      <figure class="mt-8">
+        <figcaption class="mb-2 text-xl font-semibold">3. ¡Listo! Busca el icono de ConstruFactu</figcaption>
+        <img src="assets/manual-instalación/android-5-icono.jpg" alt="Icono de ConstruFactu instalado en Android" class="max-w-full h-auto rounded shadow my-4 mx-auto">
+      </figure>
+    </section>
+
+    <section class="manual-sheet page-break">
+      <h2 class="mb-2 text-3xl font-bold text-slate-900">Capítulo 3: Primeros Pasos y Sincronización</h2>
+      <figure class="mb-4">
+        <figcaption class="mb-2 text-xl font-semibold">Regístrate o inicia tus primeros pasos</figcaption>
+        <img src="assets/manual-instalación/pc-5-login.png" alt="Pantalla de registro e inicio de sesión" class="max-w-full h-auto rounded shadow my-4 mx-auto">
+      </figure>
+      <p class="mb-8 text-xl leading-relaxed">
+        Regístrate con tu email y PIN. Si ya tienes cuenta en otro dispositivo, regístrate aquí y luego pon tu Código Nube para traer todos tus datos.
+      </p>
+
+      <div class="keep-together mb-8 rounded-xl bg-sky-50 p-5">
+        <h3 class="mb-4 text-2xl font-bold text-slate-900">Sincronización en PC</h3>
+        <div class="grid gap-4 md:grid-cols-2">
+          <figure>
+            <figcaption class="text-lg font-semibold">Abre Sincronización en el PC</figcaption>
+            <img src="assets/manual-instalación/sync-0-pc.png" alt="Acceso a Sincronización en el PC" class="max-w-full h-auto rounded shadow my-4 mx-auto">
+          </figure>
+          <figure>
+            <figcaption class="text-lg font-semibold">Copia tu Código Nube</figcaption>
+            <img src="assets/manual-instalación/sync-1-pc-codigo.png" alt="Código Nube en el PC" class="max-w-full h-auto rounded shadow my-4 mx-auto">
+          </figure>
+        </div>
+      </div>
+
+      <div class="keep-together rounded-xl bg-indigo-50 p-5">
+        <h3 class="mb-4 text-2xl font-bold text-slate-900">Sincronización en Móvil</h3>
+        <div class="grid gap-4 md:grid-cols-3">
+          <figure>
+            <figcaption class="text-lg font-semibold">Abre Ajustes</figcaption>
+            <img src="assets/manual-instalación/sync-1-ajustes.png" alt="Ajustes de la aplicación móvil" class="max-w-full h-auto rounded shadow my-4 mx-auto">
+          </figure>
+          <figure>
+            <figcaption class="text-lg font-semibold">Introduce el Código Nube</figcaption>
+            <img src="assets/manual-instalación/sync-2-codigo.png" alt="Introducción del Código Nube en el móvil" class="max-w-full h-auto rounded shadow my-4 mx-auto">
+          </figure>
+          <figure>
+            <figcaption class="text-lg font-semibold">Confirma la sincronización</figcaption>
+            <img src="assets/manual-instalación/sync-3-exito.png" alt="Sincronización completada correctamente" class="max-w-full h-auto rounded shadow my-4 mx-auto">
+          </figure>
+        </div>
+      </div>
+
+      <p class="mt-8 rounded-lg border-l-8 border-sky-500 bg-sky-100 p-5 text-xl leading-relaxed text-sky-950">
+        Abre Sincronización en el PC, copia tu Código Nube, y pégalo en el móvil. ¡Tus datos aparecerán como por arte de magia!
+      </p>
+    </section>
+
+    <section class="manual-sheet page-break flex flex-col justify-center">
+      <h2 class="mb-4 text-4xl font-extrabold text-slate-900">Ayúdanos a mejorar</h2>
+      <p class="mb-8 text-xl leading-relaxed text-slate-700">Tu opinión nos ayuda a hacer ConstruFactu cada vez mejor. Envíanos tus respuestas por WhatsApp:</p>
+      <ol class="mb-10 list-decimal space-y-6 pl-8 text-2xl leading-relaxed">
+        <li>¿Cómo de fácil te ha resultado instalarlo? (1 al 5)</li>
+        <li>¿Qué es lo que más te gusta de la app?</li>
+        <li>¿Qué mejorarías?</li>
+      </ol>
+      <a href="https://wa.me/34695709918" class="inline-block rounded-xl bg-green-600 px-7 py-5 text-center text-2xl font-bold text-white shadow-lg hover:bg-green-700">
+        Enviar mis respuestas por WhatsApp
+      </a>
+    </section>
+  </main>
+</body>
+</html>
