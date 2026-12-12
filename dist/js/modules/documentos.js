@@ -310,7 +310,7 @@ function abrirListadoDocs(seccion) {
             </div>
             <div>
               <label class="block text-[9px] font-bold uppercase text-slate-400">Precio sin IVA (Base)</label>
-              <input id="input-precio-fila-${idx + 1}" type="number" step="0.01" value="${precioBase}" data-input="actualizarPrecioBaseLinea" data-input-args='[${idx},"$value"]' class="w-full px-2 py-1 rounded-lg border bg-white text-xs font-bold">
+              <input id="input-precio-fila-${idx + 1}" type="number" step="0.01" value="${formatearPrecioVisual(precioBase)}" data-input="actualizarPrecioBaseLinea" data-input-args='[${idx},"$value"]' class="w-full px-2 py-1 rounded-lg border bg-white text-xs font-bold">
             </div>
             <div>
               <label class="block text-[9px] font-bold uppercase text-slate-400">Precio con IVA (Total)</label>
@@ -319,6 +319,20 @@ function abrirListadoDocs(seccion) {
           </div>
         </div>
       `}).join('');
+
+      cont.querySelectorAll('input[id^="input-precio-fila-"], input[id^="input-precio-iva-fila-"]')
+        .forEach(input => input.addEventListener('blur', formatearPrecioInput));
+    }
+
+    function formatearPrecioInput(event) {
+      const input = event.currentTarget;
+      if (input.value === '') return;
+      const precio = Number(input.value);
+      if (Number.isFinite(precio)) input.value = formatearPrecioVisual(precio);
+    }
+
+    function formatearPrecioVisual(precio) {
+      return (ConstruFactu.Money.aCent(precio) / 100).toFixed(2);
     }
 
     function actualizarConceptoLinea(idx, valor) {
@@ -382,19 +396,56 @@ function abrirListadoDocs(seccion) {
       const selector = document.getElementById(`select-tarifario-fila-${idx + 1}`);
       if (descripcion) descripcion.value = linea.concepto;
       if (unidad) unidad.value = linea.unidad;
-      if (precio) precio.value = linea.precio;
+      if (precio) precio.value = formatearPrecioVisual(linea.precio);
       if (selector) selector.value = '';
+      actualizarPrecioBaseLinea(idx, linea.precio);
 
       const sugerencias = document.getElementById(`sugerencias-partida-${idx}`);
       if (sugerencias) {
         sugerencias.innerHTML = '';
         sugerencias.classList.add('hidden');
       }
-      recalcularEditor();
     }
 
     function actualizarCampoLinea(idx, campo, val) {
       lineasEditorTemp[idx][campo] = campo === 'unidad' || campo === 'concepto' ? val : (Number(val) || 0);
+      recalcularEditor();
+    }
+
+    function actualizarPrecioBaseLinea(idx, valor) {
+      const linea = lineasEditorTemp[idx];
+      if (!linea) return;
+
+      linea.precio = Number(valor) || 0;
+      const iva = Number(document.getElementById('doc-iva').value) || 0;
+      const precioConIva = Math.round(linea.precio * (1 + iva / 100) * 100) / 100;
+      const inputPrecioConIva = document.getElementById(`input-precio-iva-fila-${idx + 1}`);
+      if (inputPrecioConIva) inputPrecioConIva.value = precioConIva.toFixed(2);
+
+      recalcularEditor();
+    }
+
+    function actualizarPrecioConIvaLinea(idx, valor) {
+      const linea = lineasEditorTemp[idx];
+      if (!linea) return;
+
+      const iva = Number(document.getElementById('doc-iva').value) || 0;
+      const factorIva = 1 + iva / 100;
+      linea.precio = Math.round(((Number(valor) || 0) / factorIva) * 10000) / 10000;
+      const inputPrecioBase = document.getElementById(`input-precio-fila-${idx + 1}`);
+      if (inputPrecioBase) inputPrecioBase.value = formatearPrecioVisual(linea.precio);
+
+      recalcularEditor();
+    }
+
+    function actualizarIvaEditor() {
+      const iva = Number(document.getElementById('doc-iva').value) || 0;
+      const factorIva = 1 + iva / 100;
+      lineasEditorTemp.forEach((linea, idx) => {
+        const precioConIva = Math.round((Number(linea.precio || 0) * factorIva) * 100) / 100;
+        const inputPrecioConIva = document.getElementById(`input-precio-iva-fila-${idx + 1}`);
+        if (inputPrecioConIva) inputPrecioConIva.value = precioConIva.toFixed(2);
+      });
       recalcularEditor();
     }
 
@@ -412,6 +463,11 @@ function abrirListadoDocs(seccion) {
 
     function recalcularEditor() {
       const iva = Number(document.getElementById('doc-iva').value) || 0;
+      console.log("Recalculando totales...", lineasEditorTemp.map(linea => ({
+        cantidad: Number(linea.cantidad) || 0,
+        precioBase: Number(linea.precio) || 0,
+        importe: (Number(linea.cantidad) || 0) * (Number(linea.precio) || 0)
+      })));
       const t = ConstruFactu.Money.totales({ lineas: lineasEditorTemp, iva });
       document.getElementById('ed-base').textContent = fmtEuro(t.base);
       document.getElementById('ed-iva-cuota').textContent = fmtEuro(t.cuota);
@@ -619,6 +675,12 @@ function abrirListadoDocs(seccion) {
   window.renderLineasEditor = CF.renderLineasEditor;
   CF.actualizarCampoLinea = function() { return actualizarCampoLinea.apply(this, arguments); };
   window.actualizarCampoLinea = CF.actualizarCampoLinea;
+  CF.actualizarPrecioBaseLinea = function() { return actualizarPrecioBaseLinea.apply(this, arguments); };
+  window.actualizarPrecioBaseLinea = CF.actualizarPrecioBaseLinea;
+  CF.actualizarPrecioConIvaLinea = function() { return actualizarPrecioConIvaLinea.apply(this, arguments); };
+  window.actualizarPrecioConIvaLinea = CF.actualizarPrecioConIvaLinea;
+  CF.actualizarIvaEditor = function() { return actualizarIvaEditor.apply(this, arguments); };
+  window.actualizarIvaEditor = CF.actualizarIvaEditor;
   CF.actualizarConceptoLinea = function() { return actualizarConceptoLinea.apply(this, arguments); };
   window.actualizarConceptoLinea = CF.actualizarConceptoLinea;
   CF.seleccionarSugerenciaPartida = function() { return seleccionarSugerenciaPartida.apply(this, arguments); };

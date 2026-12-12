@@ -449,7 +449,7 @@
             <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Fecha</label><input id="doc-fecha" type="date" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm"></div>
             <div>
               <label class="block text-xs font-bold uppercase text-slate-500 mb-1">IVA</label>
-              <select id="doc-iva" data-change="recalcularEditor" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-semibold">
+              <select id="doc-iva" data-change="actualizarIvaEditor" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-semibold">
                 <option value="21">21% General</option><option value="10">10% Reforma</option><option value="4">4% Superreducido</option><option value="0">0% Exento</option>
               </select>
             </div>
@@ -1137,13 +1137,15 @@
     </div>
 
     <!-- VISTA PDF A4 -->
-    <section id="view-pdf" class="hidden fixed inset-0 bg-slate-900/95 z-40 overflow-y-auto p-3 flex flex-col">
-      <div class="w-full max-w-2xl mx-auto flex justify-between items-center mb-3 no-print sticky top-0 z-50 bg-slate-900/95 py-2">
-        <button data-click="cerrarVistaPDF" class="px-4 py-2.5 rounded-xl bg-white text-slate-900 font-bold text-xs">‹ VOLVER</button>
-        <button id="btn-descargar-pdf" data-click="descargarArchivoPDFA4" class="px-4 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xs">👁️ ABRIR PDF (IMPRIMIR / GUARDAR)</button>
-      </div>
-      <div class="w-full overflow-x-auto pb-8 flex justify-center">
-        <div id="print-area" class="hoja-a4 shadow-2xl"></div>
+    <section id="view-pdf" class="hidden fixed inset-0 z-40 flex justify-center overflow-y-auto bg-slate-900/95 p-3 sm:p-6">
+      <div class="flex w-full max-w-4xl flex-col">
+        <div class="w-full flex justify-between items-center gap-3 mb-3 no-print sticky top-0 z-50 bg-slate-900/95 py-2">
+          <button data-click="cerrarVistaPDF" class="px-4 py-2.5 rounded-xl bg-white text-slate-900 font-bold text-xs whitespace-nowrap">‹ VOLVER</button>
+          <button id="btn-descargar-pdf" data-click="descargarArchivoPDFA4" class="px-4 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xs whitespace-nowrap">👁️ ABRIR PDF (IMPRIMIR / GUARDAR)</button>
+        </div>
+        <div class="w-full overflow-x-auto pb-8 flex justify-start sm:justify-center">
+          <div id="print-area" class="hoja-a4 w-full min-w-[680px] min-h-[297mm] max-w-4xl bg-white text-black p-8 mx-auto shadow-2xl rounded-sm"></div>
+        </div>
       </div>
     </section>
 

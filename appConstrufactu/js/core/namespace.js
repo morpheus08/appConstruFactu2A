@@ -1,1 +1,0 @@
-window.ConstruFactu = window.ConstruFactu || {};

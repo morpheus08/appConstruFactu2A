@@ -64,22 +64,23 @@ function verPDFDocumento(id) {
       const topDiv = document.createElement('div');
 
       const headerDiv = document.createElement('div');
-      headerDiv.className = 'border-b-2 border-slate-900 pb-5 mb-6 flex justify-between items-start';
+      headerDiv.className = 'border-b-2 border-slate-900 pb-5 mb-6 flex flex-col sm:flex-row justify-between items-start gap-4';
 
       const leftHead = document.createElement('div');
-      leftHead.className = 'flex items-center gap-4';
+      leftHead.className = 'flex min-w-0 flex-1 items-start gap-4';
       if (typeof empresa.logo === 'string' && empresa.logo) {
         const img = document.createElement('img');
         img.src = empresa.logo;
         img.alt = `Logotipo de ${empresa.nombre || 'la empresa'}`;
-        img.className = 'w-14 h-14 object-cover rounded-xl border';
+        img.className = 'w-14 h-14 shrink-0 object-cover rounded-xl border';
         img.setAttribute('onerror', "this.style.display='none'");
         img.onerror = () => img.remove();
         leftHead.appendChild(img);
       }
       const titleInfo = document.createElement('div');
+      titleInfo.className = 'min-w-0';
       const h1 = document.createElement('h1');
-      h1.className = 'font-extrabold text-xl text-slate-900';
+      h1.className = 'break-words font-extrabold text-xl text-slate-900';
       h1.textContent = empresa.nombre || '';
       const pNif = document.createElement('p');
       pNif.className = 'text-xs text-slate-600';
@@ -93,7 +94,7 @@ function verPDFDocumento(id) {
       leftHead.appendChild(titleInfo);
 
       const rightHead = document.createElement('div');
-      rightHead.className = 'text-right';
+      rightHead.className = 'shrink-0 text-left sm:text-right';
       const badge = document.createElement('span');
       badge.className = 'px-3 py-1.5 rounded bg-slate-900 text-white font-extrabold text-xs uppercase';
       badge.textContent = doc.tipo;
@@ -130,25 +131,31 @@ function verPDFDocumento(id) {
       }
 
       const table = document.createElement('table');
-      table.className = 'w-full text-left border-collapse mb-6';
+      table.className = 'w-full table-fixed text-left border-collapse mb-6 text-slate-800';
       let tableHTML = `
+        <colgroup>
+          <col class="w-1/2">
+          <col class="w-1/6">
+          <col class="w-1/6">
+          <col class="w-1/6">
+        </colgroup>
         <thead>
-          <tr class="border-b-2 border-slate-800 text-xs uppercase bg-slate-100">
-            <th class="py-2.5 px-2">Partida / Concepto</th>
-            <th class="py-2.5 px-2 text-right">Cant.</th>
-            <th class="py-2.5 px-2 text-right">Precio</th>
-            <th class="py-2.5 px-2 text-right">Importe</th>
+          <tr class="border-b-2 border-slate-800 bg-slate-100 text-xs uppercase text-slate-800">
+            <th class="py-2 px-1 text-left">Partida / Concepto</th>
+            <th class="py-2 px-1 text-right">Cant.</th>
+            <th class="py-2 px-1 text-right">Precio</th>
+            <th class="py-2 px-1 text-right">Importe</th>
           </tr>
         </thead>
-        <tbody class="divide-y text-xs">
+        <tbody class="text-xs text-slate-800">
       `;
       (doc.lineas || []).forEach(l => {
         tableHTML += `
-          <tr>
-            <td class="py-3 px-2">${escapeHTML(l.concepto)}</td>
-            <td class="py-3 px-2 text-right whitespace-nowrap">${fmtCant(l.cantidad)} ${escapeHTML(l.unidad)}</td>
-            <td class="py-3 px-2 text-right whitespace-nowrap">${fmtPrecio(l.precio)}</td>
-            <td class="py-3 px-2 text-right font-bold whitespace-nowrap">${fmtEuro(ConstruFactu.Money.lineaC(l.cantidad, l.precio) / 100)}</td>
+          <tr class="border-b border-slate-200">
+            <td class="py-2 px-1 break-words">${escapeHTML(l.concepto)}</td>
+            <td class="py-2 px-1 text-right whitespace-nowrap">${fmtCant(l.cantidad)} ${escapeHTML(l.unidad)}</td>
+            <td class="py-2 px-1 text-right whitespace-nowrap">${fmtPrecio(l.precio)}</td>
+            <td class="py-2 px-1 text-right font-bold whitespace-nowrap">${fmtEuro(ConstruFactu.Money.lineaC(l.cantidad, l.precio) / 100)}</td>
           </tr>
         `;
       });
