@@ -1,5 +1,7 @@
 (function(CF) {
   let lineasEditorTemp = [];
+  let capitulosEditorTemp = [];
+  const capitulosColapsados = new Set();
 
   CF.Documentos = {
         obtenerTodos() {
@@ -141,6 +143,7 @@ function abrirListadoDocs(seccion) {
             <div class="flex gap-2 pt-2 border-t border-slate-100 items-center">
               <button data-click="verPDFDocumento" data-click-args='["${escapeHTML(d.id)}"]' class="flex-1 py-2 rounded-xl bg-slate-100 text-slate-800 font-bold text-xs">📄 PDF A4</button>
               ${!esEmitida ? `<button data-click="editarDocumentoExistente" data-click-args='["${escapeHTML(d.id)}"]' class="flex-1 py-2 rounded-xl bg-slate-900 text-white font-bold text-xs">ABRIR</button>` : ''}
+              <button data-click="duplicarDocumento" data-click-args='["${escapeHTML(d.id)}"]' class="px-3 py-2 rounded-xl bg-indigo-50 text-indigo-800 border border-indigo-200 font-bold text-xs">DUPLICAR</button>
               ${botonRectificar}
               ${!esEmitida ? `<button data-click="eliminarDocumento" data-click-args='["${escapeHTML(d.id)}"]' class="py-2 px-3 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 font-bold text-xs" title="Eliminar">🗑️</button>` : ''}
             </div>
@@ -160,7 +163,8 @@ function abrirListadoDocs(seccion) {
         clienteId: orig.clienteId, obra: orig.obra || '', fecha: new Date().toISOString().split('T')[0],
         iva: orig.iva, estado: 'Proforma', facturaRectificadaNum: orig.numero, motivoRectificacion: 'Devolución / Corrección',
         observaciones: `Rectificación de ${orig.numero}`,
-        lineas: orig.lineas.map(l => ({ ...l, cantidad: -Math.abs(Number(l.cantidad) || 1) }))
+        ...(Array.isArray(orig.capitulos) ? { capitulos: orig.capitulos.map(capitulo => ({ ...capitulo })) } : {}),
+        lineas: orig.lineas.map(l => ({ ...l, capituloId: l.capituloId || null, cantidad: -Math.abs(Number(l.cantidad) || 1) }))
       };
       await ConstruFactu.Documentos.guardar(rectDoc);
       vistaAnteriorEditor = 'facturas';
@@ -184,6 +188,46 @@ function abrirListadoDocs(seccion) {
       abrirEditorDocumento(id, doc.tipo);
     }
 
+    async function duplicarDocumento(id) {
+      const original = ConstruFactu.Store.state.documentos.find(doc => doc.id === id);
+      if (!original || original.deletedAt) return;
+      const prefijos = { presupuesto: 'P2026-', albaran: 'A2026-', factura: 'PROFORMA-', rectificativa: 'BORRADOR-RECT-' };
+      const prefijo = prefijos[original.tipo];
+      if (!prefijo) {
+        avisar('No se puede duplicar este tipo de documento.', { tipo: 'error' });
+        return;
+      }
+      let nuevoId;
+      do {
+        nuevoId = 'd' + Date.now() + Math.random().toString(36).substring(2, 8);
+      } while (ConstruFactu.Store.state.documentos.some(doc => doc.id === nuevoId));
+      const siguienteNumero = ConstruFactu.Documentos.siguienteBorrador(original.tipo);
+      const duplicado = {
+        id: nuevoId,
+        tipo: original.tipo,
+        numero: prefijo + String(siguienteNumero).padStart(3, '0'),
+        clienteId: original.clienteId,
+        obra: original.obra || '',
+        fecha: new Date().toISOString().split('T')[0],
+        iva: original.iva,
+        estado: original.tipo === 'presupuesto' ? 'Borrador' : (original.tipo === 'albaran' ? 'Emitido' : 'Proforma'),
+        observaciones: original.observaciones || '',
+        ...(Array.isArray(original.capitulos) ? { capitulos: original.capitulos.map(capitulo => ({ ...capitulo })) } : {}),
+        lineas: (original.lineas || []).map(linea => ({
+          ...linea,
+          capituloId: linea.capituloId == null ? null : String(linea.capituloId)
+        })),
+        ...(original.tipo === 'albaran' ? { presupuestoVinculadoId: original.presupuestoVinculadoId || null } : {}),
+        ...(original.tipo === 'rectificativa' ? {
+          facturaRectificadaNum: original.facturaRectificadaNum || '',
+          motivoRectificacion: original.motivoRectificacion || ''
+        } : {})
+      };
+      if (!(await ConstruFactu.Documentos.guardar(duplicado))) return;
+      vistaAnteriorEditor = original.tipo === 'presupuesto' ? 'presupuestos' : (original.tipo === 'albaran' ? 'albaranes' : 'facturas');
+      abrirEditorDocumento(duplicado.id, duplicado.tipo);
+    }
+
     function volverDeEditor() { irA(vistaAnteriorEditor); }
 
     function abrirEditorDocumento(docId, tipo, clientePreseleccionado = '') {
@@ -195,6 +239,7 @@ function abrirListadoDocs(seccion) {
         return;
       }
       const esRect = tipo === 'rectificativa';
+      capitulosColapsados.clear();
 
       document.getElementById('rectificativa-fields').classList.toggle('hidden', !esRect);
       document.getElementById('wrapper-doc-estado').classList.toggle('hidden', tipo !== 'presupuesto');
@@ -217,7 +262,16 @@ function abrirListadoDocs(seccion) {
           document.getElementById('doc-factura-rectificada').value = doc.facturaRectificadaNum || '';
           document.getElementById('doc-motivo-rectificacion').value = doc.motivoRectificacion || '';
         }
-        lineasEditorTemp = JSON.parse(JSON.stringify(doc.lineas || []));
+        capitulosEditorTemp = Array.isArray(doc.capitulos)
+          ? doc.capitulos.map(capitulo => ({ ...capitulo }))
+            .sort((a, b) => (Number(a.orden) || 0) - (Number(b.orden) || 0))
+          : [];
+        lineasEditorTemp = JSON.parse(JSON.stringify(doc.lineas || [])).map(linea => ({
+          ...linea,
+          capituloId: linea.capituloId != null && capitulosEditorTemp.some(capitulo => capitulo.id != null && String(capitulo.id) === String(linea.capituloId))
+            ? String(linea.capituloId)
+            : null
+        }));
       } else {
         poblarSelectClientes(clientePreseleccionado);
         document.getElementById('doc-id').value = '';
@@ -230,7 +284,8 @@ function abrirListadoDocs(seccion) {
           selectorEstado.disabled = false;
           selectorEstado.value = 'Borrador';
         }
-        lineasEditorTemp = [{ concepto: '', cantidad: 1, unidad: 'ud', precio: 0 }];
+        lineasEditorTemp = [{ concepto: '', cantidad: 1, unidad: 'ud', precio: 0, capituloId: null }];
+        capitulosEditorTemp = [];
       }
 
       actualizarPresupuestosVinculables(tipo === 'albaran' && doc ? doc.presupuestoVinculadoId || '' : '');
@@ -270,7 +325,7 @@ function abrirListadoDocs(seccion) {
         : '';
     }
 
-   function renderLineasEditor() {
+    function renderLineasEditor() {
       const cont = document.getElementById('editor-lineas');
       const iva = Number(document.getElementById('doc-iva')?.value) || 0;
       const factorIva = 1 + (iva / 100);
@@ -278,22 +333,43 @@ function abrirListadoDocs(seccion) {
         .map(p => `<option value="${p.id}">${escapeHTML(p.concepto)} (${fmtEuro(p.precio)}/${escapeHTML(p.unidad)})</option>`)
         .join('');
 
-      cont.innerHTML = lineasEditorTemp.map((l, idx) => {
+      const lineasDelGrupo = capituloId => lineasEditorTemp
+        .map((linea, index) => ({ linea, index }))
+        .filter(item => capituloId == null
+          ? item.linea.capituloId == null || !capitulosEditorTemp.some(capitulo => capitulo.id != null && String(capitulo.id) === String(item.linea.capituloId))
+          : String(item.linea.capituloId) === String(capituloId));
+
+      const renderFilaLinea = (l, idx, indicesGrupo, posicionGrupo) => {
         const precioBase = Number(l.precio) || 0;
         const precioConIva = Math.round((precioBase * factorIva) * 100) / 100;
+        const tieneCapitulo = l.capituloId != null && capitulosEditorTemp.some(capitulo =>
+          capitulo.id != null && String(capitulo.id) === String(l.capituloId)
+        );
+        const opcionesCapitulos = `<option value="" ${tieneCapitulo ? '' : 'selected'}>Sin capítulo</option>`
+          + capitulosEditorTemp.map(capitulo =>
+            `<option value="${escapeHTML(capitulo.id)}" ${String(l.capituloId) === String(capitulo.id) ? 'selected' : ''}>${escapeHTML(capitulo.nombre || '')}</option>`
+          ).join('');
 
         return `
         <div id="fila-partida-${idx}" class="p-3 rounded-xl bg-slate-50 border-2 border-slate-200 space-y-2 transition-colors duration-200">
-          <div class="flex items-center justify-between text-[11px] font-bold text-slate-500 gap-2">
+          <div class="flex flex-wrap items-center justify-between text-[11px] font-bold text-slate-500 gap-2">
             <span>Partida #${idx + 1}</span>
-            <select id="select-tarifario-fila-${idx + 1}" data-change="seleccionarPartidaTarifario" data-change-args='[${idx},"$value"]' class="max-w-[150px] sm:max-w-[200px] px-2 py-1 rounded border bg-white text-[10px] text-indigo-700 font-bold truncate">
-              <option value="">📐 Tarifario...</option>
-              ${opcionesTarifario}
-            </select>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <label for="select-capitulo-fila-${idx + 1}" class="text-[9px] font-bold uppercase text-slate-400">Capítulo</label>
+              <select id="select-capitulo-fila-${idx + 1}" aria-label="Capítulo de la partida ${idx + 1}" data-change="cambiarCapituloLinea" data-change-args='[${idx},"$value"]' class="max-w-[130px] px-2 py-1 rounded border bg-white text-[10px] text-slate-700 font-bold truncate">
+                ${opcionesCapitulos}
+              </select>
+              <select id="select-tarifario-fila-${idx + 1}" data-change="seleccionarPartidaTarifario" data-change-args='[${idx},"$value"]' class="max-w-[130px] sm:max-w-[180px] px-2 py-1 rounded border bg-white text-[10px] text-indigo-700 font-bold truncate">
+                <option value="">📐 Tarifario...</option>
+                ${opcionesTarifario}
+              </select>
+            </div>
           </div>
           <div class="flex gap-2 items-center">
             <textarea id="input-descripcion-fila-${idx + 1}" rows="2" placeholder="Descripción..." data-input="actualizarConceptoLinea" data-input-args='[${idx},"$value"]' class="flex-1 px-3 py-2 rounded-lg border bg-white text-xs font-semibold resize-y">${escapeHTML(l.concepto)}</textarea>
             <div class="flex flex-col gap-1.5 shrink-0">
+              <button type="button" data-click="moverLineaEditor" data-click-args='[${idx},-1]' title="Subir partida" aria-label="Subir partida" ${posicionGrupo === 0 ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg bg-slate-200 text-slate-700 hover:bg-slate-300 disabled:opacity-40 font-bold text-xs">↑</button>
+              <button type="button" data-click="moverLineaEditor" data-click-args='[${idx},1]' title="Bajar partida" aria-label="Bajar partida" ${posicionGrupo === indicesGrupo.length - 1 ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg bg-slate-200 text-slate-700 hover:bg-slate-300 disabled:opacity-40 font-bold text-xs">↓</button>
               <button type="button" data-click="validarLineaEditor" data-click-args='[${idx}]' title="Validar partida" class="px-2.5 py-1.5 rounded-lg bg-emerald-100 text-emerald-700 hover:bg-emerald-200 font-extrabold text-xs">✓</button>
               <button type="button" data-click="eliminarLineaEditor" data-click-args='[${idx}]' title="Eliminar partida" class="px-2.5 py-1.5 rounded-lg bg-rose-100 text-rose-700 hover:bg-rose-200 font-bold text-xs">✕</button>
             </div>
@@ -318,7 +394,52 @@ function abrirListadoDocs(seccion) {
             </div>
           </div>
         </div>
-      `}).join('');
+      `;
+      };
+
+      const renderGrupoLineas = grupo => {
+        const elementos = lineasDelGrupo(grupo);
+        const indices = elementos.map(item => item.index);
+        return elementos.map((item, posicion) => renderFilaLinea(item.linea, item.index, indices, posicion)).join('');
+      };
+
+      const renderCapitulo = (capitulo, index) => {
+        const id = String(capitulo.id);
+        const colapsado = capitulosColapsados.has(id);
+        const subtotalCents = lineasDelGrupo(id).reduce((total, item) =>
+          total + ConstruFactu.Money.lineaC(item.linea.cantidad, item.linea.precio), 0);
+        const argsCapitulo = escapeHTML(JSON.stringify([id]));
+        const argsAnterior = escapeHTML(JSON.stringify([index, -1]));
+        const argsSiguiente = escapeHTML(JSON.stringify([index, 1]));
+        return `
+          <section class="rounded-xl border border-slate-200 bg-white overflow-hidden">
+            <div class="flex flex-wrap items-center gap-2 bg-slate-100 p-3">
+              <input type="text" aria-label="Nombre del capítulo ${index + 1}" value="${escapeHTML(capitulo.nombre || '')}" data-input="actualizarNombreCapitulo" data-input-args='${argsCapitulo.replace(/"/g, '&quot;').replace(/'/g, '&#39;')}' class="min-w-[130px] flex-1 px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs font-extrabold text-slate-800">
+              <span data-subtotal-capitulo="${escapeHTML(id)}" class="shrink-0 text-[11px] font-extrabold text-slate-700">Subtotal capítulo: ${fmtEuro(subtotalCents / 100)}</span>
+              <div class="flex items-center gap-1">
+                <button type="button" data-click="reordenarCapituloEditor" data-click-args='${argsAnterior.replace(/"/g, '&quot;').replace(/'/g, '&#39;')}' aria-label="Subir capítulo" title="Subir capítulo" ${index === 0 ? 'disabled' : ''} class="px-2 py-1.5 rounded-lg bg-white border text-xs font-bold disabled:opacity-40">↑</button>
+                <button type="button" data-click="reordenarCapituloEditor" data-click-args='${argsSiguiente.replace(/"/g, '&quot;').replace(/'/g, '&#39;')}' aria-label="Bajar capítulo" title="Bajar capítulo" ${index === capitulosEditorTemp.length - 1 ? 'disabled' : ''} class="px-2 py-1.5 rounded-lg bg-white border text-xs font-bold disabled:opacity-40">↓</button>
+                <button type="button" data-click="eliminarCapituloEditor" data-click-args='${argsCapitulo.replace(/"/g, '&quot;').replace(/'/g, '&#39;')}' aria-label="Eliminar capítulo" title="Eliminar capítulo" class="px-2 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">🗑</button>
+                <button type="button" data-click="alternarCapituloEditor" data-click-args='${argsCapitulo.replace(/"/g, '&quot;').replace(/'/g, '&#39;')}' aria-label="${colapsado ? 'Expandir' : 'Colapsar'} capítulo" title="${colapsado ? 'Expandir' : 'Colapsar'} capítulo" aria-expanded="${!colapsado}" class="px-2 py-1.5 rounded-lg bg-white border text-xs font-bold">${colapsado ? '▸' : '▾'}</button>
+              </div>
+            </div>
+            ${colapsado ? '' : `
+              <div class="p-3 space-y-3">
+                ${renderGrupoLineas(id)}
+                <button type="button" data-click="agregarLineaEditor" data-click-args='${argsCapitulo.replace(/"/g, '&quot;').replace(/'/g, '&#39;')}' class="w-full py-2 rounded-lg border border-dashed border-slate-300 bg-slate-50 text-slate-700 text-xs font-bold hover:bg-slate-100">+ Añadir partida a este capítulo</button>
+              </div>
+            `}
+          </section>
+        `;
+      };
+
+      const lineasSinCapitulo = renderGrupoLineas(null);
+      cont.innerHTML = capitulosEditorTemp.map(renderCapitulo).join('')
+        + (lineasSinCapitulo ? `
+          <section class="rounded-xl border border-slate-200 bg-white overflow-hidden">
+            <h4 class="bg-slate-100 px-3 py-2 text-xs font-extrabold uppercase text-slate-700">Sin capítulo</h4>
+            <div class="p-3 space-y-3">${lineasSinCapitulo}</div>
+          </section>` : '');
 
       cont.querySelectorAll('input[id^="input-precio-fila-"], input[id^="input-precio-iva-fila-"]')
         .forEach(input => input.addEventListener('blur', formatearPrecioInput));
@@ -449,9 +570,109 @@ function abrirListadoDocs(seccion) {
       recalcularEditor();
     }
 
-    function agregarLineaEditor() {
-      lineasEditorTemp.push({ concepto: '', cantidad: 1, unidad: 'ud', precio: 0 });
+    function numeroRomano(numero) {
+      const valores = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+      let resto = numero, resultado = '';
+      valores.forEach(([valor, simbolo]) => {
+        while (resto >= valor) { resultado += simbolo; resto -= valor; }
+      });
+      return resultado;
+    }
+
+    function ordenarCapitulosEditor() {
+      capitulosEditorTemp.forEach((capitulo, index) => { capitulo.orden = index + 1; });
+    }
+
+    function actualizarSubtotalesCapitulos() {
+      document.querySelectorAll('[data-subtotal-capitulo]').forEach(elemento => {
+        const capituloId = elemento.getAttribute('data-subtotal-capitulo');
+        const subtotalCents = lineasEditorTemp
+          .filter(linea => String(linea.capituloId) === String(capituloId))
+          .reduce((total, linea) => total + ConstruFactu.Money.lineaC(linea.cantidad, linea.precio), 0);
+        elemento.textContent = `Subtotal capítulo: ${fmtEuro(subtotalCents / 100)}`;
+      });
+    }
+
+    function agregarCapituloEditor() {
+      let id;
+      do {
+        id = 'cap_' + Date.now() + Math.random().toString(36).substring(2, 8);
+      } while (capitulosEditorTemp.some(capitulo => capitulo.id === id));
+      capitulosEditorTemp.push({
+        id,
+        nombre: 'CAPÍTULO ' + numeroRomano(capitulosEditorTemp.length + 1),
+        orden: capitulosEditorTemp.length + 1
+      });
       renderLineasEditor();
+      recalcularEditor();
+    }
+
+    function actualizarNombreCapitulo(id, nombre) {
+      const capitulo = capitulosEditorTemp.find(item => String(item.id) === String(id));
+      if (capitulo) capitulo.nombre = nombre;
+    }
+
+    function reordenarCapituloEditor(indice, direccion) {
+      const destino = indice + direccion;
+      if (destino < 0 || destino >= capitulosEditorTemp.length) return;
+      [capitulosEditorTemp[indice], capitulosEditorTemp[destino]] =
+        [capitulosEditorTemp[destino], capitulosEditorTemp[indice]];
+      ordenarCapitulosEditor();
+      renderLineasEditor();
+      recalcularEditor();
+    }
+
+    function eliminarCapituloEditor(id) {
+      const capitulo = capitulosEditorTemp.find(item => String(item.id) === String(id));
+      if (!capitulo) return;
+      lineasEditorTemp.forEach(linea => {
+        if (String(linea.capituloId) === String(id)) linea.capituloId = null;
+      });
+      capitulosEditorTemp = capitulosEditorTemp.filter(item => String(item.id) !== String(id));
+      capitulosColapsados.delete(String(id));
+      ordenarCapitulosEditor();
+      renderLineasEditor();
+      recalcularEditor();
+    }
+
+    function alternarCapituloEditor(id) {
+      const clave = String(id);
+      if (capitulosColapsados.has(clave)) capitulosColapsados.delete(clave);
+      else capitulosColapsados.add(clave);
+      renderLineasEditor();
+    }
+
+    function cambiarCapituloLinea(idx, capituloId) {
+      const linea = lineasEditorTemp[idx];
+      if (!linea) return;
+      const capitulo = capitulosEditorTemp.find(item => String(item.id) === String(capituloId));
+      linea.capituloId = capitulo ? String(capitulo.id) : null;
+      renderLineasEditor();
+      recalcularEditor();
+    }
+
+    function moverLineaEditor(idx, direccion) {
+      const linea = lineasEditorTemp[idx];
+      if (!linea) return;
+      const lineasGrupo = lineasEditorTemp
+        .map((item, index) => ({ item, index }))
+        .filter(({ item }) => linea.capituloId == null
+          ? item.capituloId == null || !capitulosEditorTemp.some(capitulo => capitulo.id != null && String(capitulo.id) === String(item.capituloId))
+          : String(item.capituloId) === String(linea.capituloId));
+      const posicion = lineasGrupo.findIndex(item => item.index === idx);
+      const vecino = lineasGrupo[posicion + direccion];
+      if (!vecino) return;
+      [lineasEditorTemp[idx], lineasEditorTemp[vecino.index]] =
+        [lineasEditorTemp[vecino.index], lineasEditorTemp[idx]];
+      renderLineasEditor();
+      recalcularEditor();
+    }
+
+    function agregarLineaEditor(capituloId = null) {
+      const capitulo = capitulosEditorTemp.find(item => String(item.id) === String(capituloId));
+      lineasEditorTemp.push({ concepto: '', cantidad: 1, unidad: 'ud', precio: 0, capituloId: capitulo ? String(capitulo.id) : null });
+      renderLineasEditor();
+      recalcularEditor();
     }
 
     function eliminarLineaEditor(idx) {
@@ -472,6 +693,7 @@ function abrirListadoDocs(seccion) {
       document.getElementById('ed-base').textContent = fmtEuro(t.base);
       document.getElementById('ed-iva-cuota').textContent = fmtEuro(t.cuota);
       document.getElementById('ed-total').textContent = fmtEuro(t.total);
+      actualizarSubtotalesCapitulos();
     }
 
     async function eliminarDocumento(id) {
@@ -498,7 +720,17 @@ function abrirListadoDocs(seccion) {
       const clienteId = document.getElementById('doc-cliente').value;
       if (!clienteId) { avisar('Selecciona un cliente.'); return null; }
 
-      const lineasLimpias = lineasEditorTemp.map(({ concepto, cantidad, unidad, precio }) => ({ concepto, cantidad, unidad, precio }));
+      const lineasLimpias = lineasEditorTemp.map(({ concepto, cantidad, unidad, precio, capituloId }) => ({
+        concepto, cantidad, unidad, precio, capituloId: capituloId == null || capituloId === '' ? null : String(capituloId)
+      }));
+      const capitulosLimpios = capitulosEditorTemp.map((capitulo, index) => ({
+        id: String(capitulo.id),
+        nombre: String(capitulo.nombre || ''),
+        orden: index + 1
+      }));
+      const camposCapitulos = capitulosLimpios.length || Array.isArray(
+        ConstruFactu.Store.state.documentos.find(doc => doc.id === id)?.capitulos
+      ) ? { capitulos: capitulosLimpios } : {};
       const obraVal = document.getElementById('doc-obra').value.trim();
       const esRect = tipo === 'rectificativa';
 
@@ -514,6 +746,7 @@ function abrirListadoDocs(seccion) {
           ...existente, clienteId, obra: obraVal, fecha: document.getElementById('doc-fecha').value,
           iva: Number(document.getElementById('doc-iva').value), 
           estado: tipo === 'presupuesto' ? estadoVal : existente.estado,
+          ...camposCapitulos,
           lineas: lineasLimpias,
           facturaRectificadaNum: esRect ? document.getElementById('doc-factura-rectificada').value.trim().toUpperCase() : undefined,
           motivoRectificacion: esRect ? document.getElementById('doc-motivo-rectificacion').value.trim() : undefined
@@ -524,7 +757,7 @@ function abrirListadoDocs(seccion) {
         docObj = {
           id: 'd' + Date.now(), tipo, numero: prefijos[tipo] + String(count).padStart(3, '0'),
           clienteId, obra: obraVal, fecha: document.getElementById('doc-fecha').value, iva: Number(document.getElementById('doc-iva').value),
-          estado: estadoVal,  lineas: lineasLimpias,
+          estado: estadoVal, ...camposCapitulos, lineas: lineasLimpias,
           facturaRectificadaNum: esRect ? document.getElementById('doc-factura-rectificada').value.trim().toUpperCase() : undefined,
           motivoRectificacion: esRect ? document.getElementById('doc-motivo-rectificacion').value.trim() : undefined
         };
@@ -615,7 +848,11 @@ function abrirListadoDocs(seccion) {
           iva: presupuesto.iva,
           estado: 'Proforma',
           observaciones: presupuesto.observaciones || '',
-          lineas: (presupuesto.lineas || []).map(linea => ({ ...linea })),
+          ...(Array.isArray(presupuesto.capitulos) ? { capitulos: presupuesto.capitulos.map(capitulo => ({ ...capitulo })) } : {}),
+          lineas: (presupuesto.lineas || []).map(linea => ({
+            ...linea,
+            capituloId: linea.capituloId == null ? null : String(linea.capituloId)
+          })),
           origenPresupuestoId: presupuesto.id,
           updatedAt: Date.now(),
           deletedAt: null
@@ -665,6 +902,8 @@ function abrirListadoDocs(seccion) {
   window.nuevoDocumento = CF.nuevoDocumento;
   CF.editarDocumentoExistente = function() { return editarDocumentoExistente.apply(this, arguments); };
   window.editarDocumentoExistente = CF.editarDocumentoExistente;
+  CF.duplicarDocumento = function() { return duplicarDocumento.apply(this, arguments); };
+  window.duplicarDocumento = CF.duplicarDocumento;
   CF.volverDeEditor = function() { return volverDeEditor.apply(this, arguments); };
   window.volverDeEditor = CF.volverDeEditor;
   CF.abrirEditorDocumento = function() { return abrirEditorDocumento.apply(this, arguments); };
@@ -687,6 +926,20 @@ function abrirListadoDocs(seccion) {
   window.seleccionarSugerenciaPartida = CF.seleccionarSugerenciaPartida;
   CF.aplicarPartidaTarifarioEditor = function() { return aplicarPartidaTarifarioEditor.apply(this, arguments); };
   window.aplicarPartidaTarifarioEditor = CF.aplicarPartidaTarifarioEditor;
+  CF.agregarCapituloEditor = function() { return agregarCapituloEditor.apply(this, arguments); };
+  window.agregarCapituloEditor = CF.agregarCapituloEditor;
+  CF.actualizarNombreCapitulo = function() { return actualizarNombreCapitulo.apply(this, arguments); };
+  window.actualizarNombreCapitulo = CF.actualizarNombreCapitulo;
+  CF.reordenarCapituloEditor = function() { return reordenarCapituloEditor.apply(this, arguments); };
+  window.reordenarCapituloEditor = CF.reordenarCapituloEditor;
+  CF.eliminarCapituloEditor = function() { return eliminarCapituloEditor.apply(this, arguments); };
+  window.eliminarCapituloEditor = CF.eliminarCapituloEditor;
+  CF.alternarCapituloEditor = function() { return alternarCapituloEditor.apply(this, arguments); };
+  window.alternarCapituloEditor = CF.alternarCapituloEditor;
+  CF.cambiarCapituloLinea = function() { return cambiarCapituloLinea.apply(this, arguments); };
+  window.cambiarCapituloLinea = CF.cambiarCapituloLinea;
+  CF.moverLineaEditor = function() { return moverLineaEditor.apply(this, arguments); };
+  window.moverLineaEditor = CF.moverLineaEditor;
   CF.agregarLineaEditor = function() { return agregarLineaEditor.apply(this, arguments); };
   window.agregarLineaEditor = CF.agregarLineaEditor;
   CF.eliminarLineaEditor = function() { return eliminarLineaEditor.apply(this, arguments); };

@@ -38,11 +38,59 @@
       }
     }
 
+function numeroRomano(numero) {
+      const valores = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+      let resto = numero, resultado = '';
+      valores.forEach(([valor, simbolo]) => {
+        while (resto >= valor) { resultado += simbolo; resto -= valor; }
+      });
+      return resultado;
+    }
+
+    function organizarLineasPorCapitulo(doc) {
+      if (!Array.isArray(doc.capitulos) || !doc.capitulos.length) return null;
+      const capitulosOrdenados = doc.capitulos
+        .map((capitulo, index) => ({ capitulo, index }))
+        .sort((a, b) => {
+          const ordenA = Number(a.capitulo.orden), ordenB = Number(b.capitulo.orden);
+          const valorA = Number.isFinite(ordenA) ? ordenA : a.index;
+          const valorB = Number.isFinite(ordenB) ? ordenB : b.index;
+          return valorA - valorB || a.index - b.index;
+        });
+      const grupos = capitulosOrdenados.map((item, index) => ({
+        capitulo: item.capitulo,
+        numero: numeroRomano(index + 1),
+        lineas: [],
+        subtotalCents: 0
+      }));
+      const gruposPorId = new Map();
+      grupos.forEach(grupo => {
+        if (grupo.capitulo.id != null) gruposPorId.set(String(grupo.capitulo.id), grupo);
+      });
+      const sinCapitulo = { lineas: [], subtotalCents: 0 };
+      (doc.lineas || []).forEach((linea, index) => {
+        const grupo = linea.capituloId == null ? null : gruposPorId.get(String(linea.capituloId));
+        const destino = grupo || sinCapitulo;
+        const importeCents = ConstruFactu.Money.lineaC(linea.cantidad, linea.precio);
+        destino.lineas.push({ linea, index });
+        destino.subtotalCents += importeCents;
+      });
+      const capitulosConLineas = grupos.filter(grupo => grupo.lineas.length);
+      const sinCapituloVisible = sinCapitulo.lineas.length ? sinCapitulo : null;
+      return {
+        capitulos: capitulosConLineas,
+        sinCapitulo: sinCapituloVisible,
+        totalCents: capitulosConLineas.reduce((total, grupo) => total + grupo.subtotalCents, 0)
+          + (sinCapituloVisible ? sinCapituloVisible.subtotalCents : 0)
+      };
+    }
+
 function verPDFDocumento(id) {
       const doc = ConstruFactu.Store.state.documentos.find(d => d.id === id);
       if (!doc || doc.deletedAt) return;
       const cli = getCliente(doc.clienteId);
       const tot = calcTotalesDoc(doc);
+      const lineasPorCapitulo = organizarLineasPorCapitulo(doc);
       const esRect = doc.tipo === 'rectificativa';
       const esEmitida = (doc.tipo === 'factura' || esRect) && ConstruFactu.Documentos.estaEmitido(doc);
       const esOficialVerifactu = doc.estado === 'Oficial';
@@ -130,38 +178,86 @@ function verPDFDocumento(id) {
         topDiv.appendChild(info);
       }
 
-      const table = document.createElement('table');
-      table.className = 'w-full table-fixed text-left border-collapse mb-6 text-slate-800';
-      let tableHTML = `
-        <colgroup>
-          <col class="w-1/2">
-          <col class="w-1/6">
-          <col class="w-1/6">
-          <col class="w-1/6">
-        </colgroup>
-        <thead>
-          <tr class="border-b-2 border-slate-800 bg-slate-100 text-xs uppercase text-slate-800">
-            <th class="py-2 px-1 text-left">Partida / Concepto</th>
-            <th class="py-2 px-1 text-right">Cant.</th>
-            <th class="py-2 px-1 text-right">Precio</th>
-            <th class="py-2 px-1 text-right">Importe</th>
-          </tr>
-        </thead>
-        <tbody class="text-xs text-slate-800">
-      `;
-      (doc.lineas || []).forEach(l => {
-        tableHTML += `
-          <tr class="border-b border-slate-200">
-            <td class="py-2 px-1 break-words">${escapeHTML(l.concepto)}</td>
-            <td class="py-2 px-1 text-right whitespace-nowrap">${fmtCant(l.cantidad)} ${escapeHTML(l.unidad)}</td>
-            <td class="py-2 px-1 text-right whitespace-nowrap">${fmtPrecio(l.precio)}</td>
-            <td class="py-2 px-1 text-right font-bold whitespace-nowrap">${fmtEuro(ConstruFactu.Money.lineaC(l.cantidad, l.precio) / 100)}</td>
-          </tr>
+      const crearTablaLineas = lineas => {
+        const table = document.createElement('table');
+        table.className = 'w-full table-fixed text-left border-collapse mb-6 text-slate-800';
+        let tableHTML = `
+          <colgroup>
+            <col class="w-1/2">
+            <col class="w-1/6">
+            <col class="w-1/6">
+            <col class="w-1/6">
+          </colgroup>
+          <thead>
+            <tr class="border-b-2 border-slate-800 bg-slate-100 text-xs uppercase text-slate-800">
+              <th class="py-2 px-1 text-left">Partida / Concepto</th>
+              <th class="py-2 px-1 text-right">Cant.</th>
+              <th class="py-2 px-1 text-right">Precio</th>
+              <th class="py-2 px-1 text-right">Importe</th>
+            </tr>
+          </thead>
+          <tbody class="text-xs text-slate-800">
         `;
-      });
-      tableHTML += '</tbody>';
-      table.innerHTML = tableHTML;
-      topDiv.appendChild(table);
+        lineas.forEach(({ linea: l }) => {
+          tableHTML += `
+            <tr class="border-b border-slate-200">
+              <td class="py-2 px-1 break-words">${escapeHTML(l.concepto)}</td>
+              <td class="py-2 px-1 text-right whitespace-nowrap">${fmtCant(l.cantidad)} ${escapeHTML(l.unidad)}</td>
+              <td class="py-2 px-1 text-right whitespace-nowrap">${fmtPrecio(l.precio)}</td>
+              <td class="py-2 px-1 text-right font-bold whitespace-nowrap">${fmtEuro(ConstruFactu.Money.lineaC(l.cantidad, l.precio) / 100)}</td>
+            </tr>
+          `;
+        });
+        tableHTML += '</tbody>';
+        table.innerHTML = tableHTML;
+        return table;
+      };
+      if (!lineasPorCapitulo) {
+        const tablaActual = crearTablaLineas((doc.lineas || []).map((linea, index) => ({ linea, index })));
+        topDiv.appendChild(tablaActual);
+      } else {
+        const resumen = document.createElement('section');
+        resumen.className = 'mb-6';
+        resumen.innerHTML = `
+          <h2 class="font-extrabold text-sm text-slate-900 mb-2">RESUMEN POR CAPÍTULOS</h2>
+          <table class="w-full text-left border-collapse text-xs text-slate-800">
+            <thead><tr class="bg-slate-100 border-b-2 border-slate-800 uppercase">
+              <th class="py-2 px-2 text-left">Nº</th><th class="py-2 px-2 text-left">Nombre del capítulo</th><th class="py-2 px-2 text-right">Subtotal</th>
+            </tr></thead>
+            <tbody>
+              ${lineasPorCapitulo.capitulos.map((grupo, index) => `
+                <tr class="${index % 2 ? 'bg-slate-50' : ''} border-b border-slate-200">
+                  <td class="py-2 px-2">${grupo.numero}</td><td class="py-2 px-2">${escapeHTML(grupo.capitulo.nombre || '')}</td><td class="py-2 px-2 text-right">${fmtEuro(grupo.subtotalCents / 100)}</td>
+                </tr>`).join('')}
+              ${lineasPorCapitulo.sinCapitulo ? `<tr class="bg-slate-50 border-b border-slate-200"><td class="py-2 px-2">—</td><td class="py-2 px-2">Sin capítulo</td><td class="py-2 px-2 text-right">${fmtEuro(lineasPorCapitulo.sinCapitulo.subtotalCents / 100)}</td></tr>` : ''}
+              <tr class="border-t-2 border-slate-800 font-extrabold"><td class="py-2 px-2"></td><td class="py-2 px-2">TOTAL SIN IVA</td><td class="py-2 px-2 text-right">${fmtEuro(lineasPorCapitulo.totalCents / 100)}</td></tr>
+            </tbody>
+          </table>
+        `;
+        topDiv.appendChild(resumen);
+        lineasPorCapitulo.capitulos.forEach(grupo => {
+          const heading = document.createElement('h2');
+          heading.className = 'font-extrabold text-sm text-slate-900 mb-2 break-words';
+          heading.innerHTML = `CAPÍTULO ${grupo.numero} — ${escapeHTML((grupo.capitulo.nombre || '').toUpperCase())}`;
+          topDiv.appendChild(heading);
+          topDiv.appendChild(crearTablaLineas(grupo.lineas));
+          const subtotal = document.createElement('p');
+          subtotal.className = 'text-right text-xs font-bold text-slate-800 -mt-4 mb-6';
+          subtotal.textContent = `Subtotal capítulo: ${fmtEuro(grupo.subtotalCents / 100)}`;
+          topDiv.appendChild(subtotal);
+        });
+        if (lineasPorCapitulo.sinCapitulo) {
+          const heading = document.createElement('h2');
+          heading.className = 'font-extrabold text-sm text-slate-900 mb-2';
+          heading.textContent = 'SIN CAPÍTULO';
+          topDiv.appendChild(heading);
+          topDiv.appendChild(crearTablaLineas(lineasPorCapitulo.sinCapitulo.lineas));
+          const subtotal = document.createElement('p');
+          subtotal.className = 'text-right text-xs font-bold text-slate-800 -mt-4 mb-6';
+          subtotal.textContent = `Subtotal sin capítulo: ${fmtEuro(lineasPorCapitulo.sinCapitulo.subtotalCents / 100)}`;
+          topDiv.appendChild(subtotal);
+        }
+      }
 
       const totDiv = document.createElement('div');
       totDiv.className = 'flex justify-end mb-6 no-corte';
@@ -242,6 +338,7 @@ function verPDFDocumento(id) {
       if (!(window.jspdf && window.jspdf.jsPDF)) throw new Error('No se pudo cargar la librería de PDF.');
       const cli = getCliente(d.clienteId, S) || {};
       const tot = ConstruFactu.Documentos.calcularTotales(d, S.verifactuLog);
+      const lineasPorCapitulo = organizarLineasPorCapitulo(d);
       const emp = S.empresa || {};
       const esRect = d.tipo === 'rectificativa';
       const esEmitida = (d.tipo === 'factura' || esRect) && ConstruFactu.Documentos.estaEmitido(d);
@@ -299,19 +396,81 @@ function verPDFDocumento(id) {
       if (esRect || d.obra) y += 3;
 
       // ── Tabla (cabecera repetida en cada página; las filas no se parten) ──
-      pdf.autoTable({
-        startY: y, margin: { top: TOP, bottom: BOT, left: L, right: 210 - R },
-        head: [['PARTIDA / CONCEPTO', 'CANT.', 'PRECIO', 'IMPORTE']],
-        body: (d.lineas || []).map((l, i) => [pdfTxt(l.concepto), fmtCant(l.cantidad) + ' ' + pdfTxt(l.unidad), fmtPrecio(l.precio), fmtEuro(tot.lineasC[i] / 100)]),
-        theme: 'plain', showHead: 'everyPage', rowPageBreak: 'avoid',
-        styles: { font: 'helvetica', fontSize: 8.5, cellPadding: { top: 2.4, bottom: 2.4, left: 2, right: 2 }, textColor: C.ink, overflow: 'linebreak', valign: 'middle' },
-        headStyles: { fillColor: C.f1, textColor: C.ink, fontStyle: 'bold', fontSize: 7.5 },
-        columnStyles: { 0: { cellWidth: 'auto' }, 1: { halign: 'right', cellWidth: 27 }, 2: { halign: 'right', cellWidth: 25 }, 3: { halign: 'right', cellWidth: 28, fontStyle: 'bold' } },
-        didParseCell: (h) => { if (h.section === 'head' && h.column.index > 0) h.cell.styles.halign = 'right'; },
-        didDrawCell: (h) => { const c = h.cell; pdf.setLineWidth(h.section === 'head' ? 0.5 : 0.2); pdf.setDrawColor(...(h.section === 'head' ? C.ink : C.borde)); pdf.line(c.x, c.y + c.height, c.x + c.width, c.y + c.height); }
-      });
-      let yy = (pdf.lastAutoTable ? pdf.lastAutoTable.finalY : y) + 7;
+      let yy = y;
       const asegurar = (alto) => { if (yy + alto > PH - BOT) { pdf.addPage(); yy = TOP; } };
+      if (!lineasPorCapitulo) {
+        pdf.autoTable({
+          startY: y, margin: { top: TOP, bottom: BOT, left: L, right: 210 - R },
+          head: [['PARTIDA / CONCEPTO', 'CANT.', 'PRECIO', 'IMPORTE']],
+          body: (d.lineas || []).map((l, i) => [pdfTxt(l.concepto), fmtCant(l.cantidad) + ' ' + pdfTxt(l.unidad), fmtPrecio(l.precio), fmtEuro(tot.lineasC[i] / 100)]),
+          theme: 'plain', showHead: 'everyPage', rowPageBreak: 'avoid',
+          styles: { font: 'helvetica', fontSize: 8.5, cellPadding: { top: 2.4, bottom: 2.4, left: 2, right: 2 }, textColor: C.ink, overflow: 'linebreak', valign: 'middle' },
+          headStyles: { fillColor: C.f1, textColor: C.ink, fontStyle: 'bold', fontSize: 7.5 },
+          columnStyles: { 0: { cellWidth: 'auto' }, 1: { halign: 'right', cellWidth: 27 }, 2: { halign: 'right', cellWidth: 25 }, 3: { halign: 'right', cellWidth: 28, fontStyle: 'bold' } },
+          didParseCell: (h) => { if (h.section === 'head' && h.column.index > 0) h.cell.styles.halign = 'right'; },
+          didDrawCell: (h) => { const c = h.cell; pdf.setLineWidth(h.section === 'head' ? 0.5 : 0.2); pdf.setDrawColor(...(h.section === 'head' ? C.ink : C.borde)); pdf.line(c.x, c.y + c.height, c.x + c.width, c.y + c.height); }
+        });
+        yy = (pdf.lastAutoTable ? pdf.lastAutoTable.finalY : y) + 7;
+      } else {
+        asegurar(22);
+        fuente('bold', 10); txt(C.ink); pdf.text('RESUMEN POR CAPÍTULOS', L, yy + 4);
+        const filasResumen = lineasPorCapitulo.capitulos.map(grupo => [grupo.numero, pdfTxt(grupo.capitulo.nombre || ''), fmtEuro(grupo.subtotalCents / 100)]);
+        if (lineasPorCapitulo.sinCapitulo) filasResumen.push(['', 'Sin capítulo', fmtEuro(lineasPorCapitulo.sinCapitulo.subtotalCents / 100)]);
+        filasResumen.push(['', 'TOTAL SIN IVA', fmtEuro(lineasPorCapitulo.totalCents / 100)]);
+        const indiceTotalResumen = filasResumen.length - 1;
+        pdf.autoTable({
+          startY: yy + 7, margin: { top: TOP, bottom: BOT, left: L, right: 210 - R },
+          head: [['Nº', 'NOMBRE DEL CAPÍTULO', 'SUBTOTAL']],
+          body: filasResumen, theme: 'plain', showHead: 'everyPage', rowPageBreak: 'avoid',
+          styles: { font: 'helvetica', fontSize: 8.5, cellPadding: { top: 2.2, bottom: 2.2, left: 2, right: 2 }, textColor: C.ink, overflow: 'linebreak', valign: 'middle' },
+          alternateRowStyles: { fillColor: C.f2 },
+          headStyles: { fillColor: C.f1, textColor: C.ink, fontStyle: 'bold', fontSize: 7.5 },
+          columnStyles: { 0: { cellWidth: 18 }, 1: { cellWidth: 'auto' }, 2: { halign: 'right', cellWidth: 35 } },
+          didParseCell: (h) => {
+            if (h.section === 'head' && h.column.index > 0) h.cell.styles.halign = h.column.index === 1 ? 'left' : 'right';
+            if (h.section === 'body' && h.row.index === indiceTotalResumen) {
+              h.cell.styles.fontStyle = 'bold';
+              h.cell.styles.fillColor = C.f1;
+            }
+          },
+          didDrawCell: (h) => { const c = h.cell; pdf.setLineWidth(h.section === 'head' || h.row.index === indiceTotalResumen ? 0.5 : 0.2); pdf.setDrawColor(...(h.section === 'head' || h.row.index === indiceTotalResumen ? C.ink : C.borde)); pdf.line(c.x, c.y + c.height, c.x + c.width, c.y + c.height); }
+        });
+        yy = pdf.lastAutoTable.finalY + 6;
+
+        const dibujarBloqueCapitulo = (titulo, grupo, esCapitulo) => {
+          const tituloLineas = pdf.splitTextToSize(titulo, W);
+          asegurar(12 + tituloLineas.length * 4.2 + 14);
+          fuente('bold', 9.5); txt(C.ink);
+          pdf.text(tituloLineas, L, yy + 4);
+          const filas = grupo.lineas.map(({ linea, index }) => [
+            pdfTxt(linea.concepto),
+            fmtCant(linea.cantidad) + ' ' + pdfTxt(linea.unidad),
+            fmtPrecio(linea.precio),
+            fmtEuro(tot.lineasC[index] / 100)
+          ]);
+          filas.push([{
+            content: (esCapitulo ? 'Subtotal capítulo: ' : 'Subtotal sin capítulo: ') + fmtEuro(grupo.subtotalCents / 100),
+            colSpan: 4,
+            styles: { halign: 'right', fontStyle: 'bold', fillColor: C.f2 }
+          }]);
+          pdf.autoTable({
+            startY: yy + 5 + tituloLineas.length * 4.2, margin: { top: TOP, bottom: BOT, left: L, right: 210 - R },
+            head: [['PARTIDA / CONCEPTO', 'CANT.', 'PRECIO', 'IMPORTE']],
+            body: filas, theme: 'plain', showHead: 'everyPage', rowPageBreak: 'avoid',
+            styles: { font: 'helvetica', fontSize: 8.5, cellPadding: { top: 2.4, bottom: 2.4, left: 2, right: 2 }, textColor: C.ink, overflow: 'linebreak', valign: 'middle' },
+            headStyles: { fillColor: C.f1, textColor: C.ink, fontStyle: 'bold', fontSize: 7.5 },
+            columnStyles: { 0: { cellWidth: 'auto' }, 1: { halign: 'right', cellWidth: 27 }, 2: { halign: 'right', cellWidth: 25 }, 3: { halign: 'right', cellWidth: 28, fontStyle: 'bold' } },
+            didParseCell: (h) => { if (h.section === 'head' && h.column.index > 0) h.cell.styles.halign = 'right'; },
+            didDrawCell: (h) => { const c = h.cell; pdf.setLineWidth(h.section === 'head' ? 0.5 : 0.2); pdf.setDrawColor(...(h.section === 'head' ? C.ink : C.borde)); pdf.line(c.x, c.y + c.height, c.x + c.width, c.y + c.height); }
+          });
+          yy = pdf.lastAutoTable.finalY + 5;
+        };
+        lineasPorCapitulo.capitulos.forEach(grupo => {
+          dibujarBloqueCapitulo(`CAPÍTULO ${grupo.numero} — ${pdfTxt((grupo.capitulo.nombre || '').toUpperCase())}`, grupo, true);
+        });
+        if (lineasPorCapitulo.sinCapitulo) dibujarBloqueCapitulo('SIN CAPÍTULO', lineasPorCapitulo.sinCapitulo, false);
+        yy += 2;
+      }
 
       // ── Totales (bloque indivisible) ──
       asegurar(30); const bx = R - 74;
