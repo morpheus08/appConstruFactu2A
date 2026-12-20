@@ -1,7 +1,28 @@
 (function(CF) {
   let lineasEditorTemp = [];
   let capitulosEditorTemp = [];
+  let usaCapitulosEditorTemp = false;
   const capitulosColapsados = new Set();
+
+  function copiarConfiguracionCapitulos(doc) {
+    const usaCapitulos = typeof doc.usaCapitulos === 'boolean'
+      ? doc.usaCapitulos
+      : Array.isArray(doc.capitulos) && doc.capitulos.length > 0;
+    const capitulos = usaCapitulos && Array.isArray(doc.capitulos)
+      ? doc.capitulos.map(capitulo => ({ ...capitulo }))
+      : [];
+    const idsCapitulos = new Set(capitulos.map(capitulo => String(capitulo.id)));
+    return {
+      usaCapitulos,
+      ...(usaCapitulos ? { capitulos } : {}),
+      lineas: (doc.lineas || []).map(linea => ({
+        ...linea,
+        capituloId: usaCapitulos && linea.capituloId != null && idsCapitulos.has(String(linea.capituloId))
+          ? String(linea.capituloId)
+          : null
+      }))
+    };
+  }
 
   CF.Documentos = {
         obtenerTodos() {
@@ -157,14 +178,18 @@ function abrirListadoDocs(seccion) {
       if (!orig || orig.deletedAt) return;
       const numRects = ConstruFactu.Documentos.siguienteBorrador('rectificativa');
       const serieRect = ConstruFactu.Store.state.empresa.serieRectificativa || 'R2026';
+      const capitulosCopiados = copiarConfiguracionCapitulos(orig);
       const rectDoc = {
         id: 'd' + Date.now(), tipo: 'rectificativa',
         numero: `BORRADOR-${serieRect}-${String(numRects).padStart(3, '0')}`,
         clienteId: orig.clienteId, obra: orig.obra || '', fecha: new Date().toISOString().split('T')[0],
         iva: orig.iva, estado: 'Proforma', facturaRectificadaNum: orig.numero, motivoRectificacion: 'Devolución / Corrección',
         observaciones: `Rectificación de ${orig.numero}`,
-        ...(Array.isArray(orig.capitulos) ? { capitulos: orig.capitulos.map(capitulo => ({ ...capitulo })) } : {}),
-        lineas: orig.lineas.map(l => ({ ...l, capituloId: l.capituloId || null, cantidad: -Math.abs(Number(l.cantidad) || 1) }))
+        ...capitulosCopiados,
+        lineas: capitulosCopiados.lineas.map(linea => ({
+          ...linea,
+          cantidad: -Math.abs(Number(linea.cantidad) || 1)
+        }))
       };
       await ConstruFactu.Documentos.guardar(rectDoc);
       vistaAnteriorEditor = 'facturas';
@@ -202,6 +227,7 @@ function abrirListadoDocs(seccion) {
         nuevoId = 'd' + Date.now() + Math.random().toString(36).substring(2, 8);
       } while (ConstruFactu.Store.state.documentos.some(doc => doc.id === nuevoId));
       const siguienteNumero = ConstruFactu.Documentos.siguienteBorrador(original.tipo);
+      const capitulosCopiados = copiarConfiguracionCapitulos(original);
       const duplicado = {
         id: nuevoId,
         tipo: original.tipo,
@@ -212,11 +238,7 @@ function abrirListadoDocs(seccion) {
         iva: original.iva,
         estado: original.tipo === 'presupuesto' ? 'Borrador' : (original.tipo === 'albaran' ? 'Emitido' : 'Proforma'),
         observaciones: original.observaciones || '',
-        ...(Array.isArray(original.capitulos) ? { capitulos: original.capitulos.map(capitulo => ({ ...capitulo })) } : {}),
-        lineas: (original.lineas || []).map(linea => ({
-          ...linea,
-          capituloId: linea.capituloId == null ? null : String(linea.capituloId)
-        })),
+        ...capitulosCopiados,
         ...(original.tipo === 'albaran' ? { presupuestoVinculadoId: original.presupuestoVinculadoId || null } : {}),
         ...(original.tipo === 'rectificativa' ? {
           facturaRectificadaNum: original.facturaRectificadaNum || '',
@@ -229,6 +251,15 @@ function abrirListadoDocs(seccion) {
     }
 
     function volverDeEditor() { irA(vistaAnteriorEditor); }
+
+    function actualizarVisibilidadProforma(estadoSeleccionado) {
+      const boton = document.getElementById('btn-convertir-proforma');
+      if (!boton) return;
+      const tipo = document.getElementById('doc-tipo').value;
+      const estado = estadoSeleccionado || document.getElementById('doc-estado').value;
+      const visible = tipo === 'presupuesto' && ['Borrador', 'Enviado', 'Aceptado'].includes(estado);
+      boton.classList.toggle('hidden', !visible);
+    }
 
     function abrirEditorDocumento(docId, tipo, clientePreseleccionado = '') {
       ocultarTodasLasVistas();
@@ -262,16 +293,20 @@ function abrirListadoDocs(seccion) {
           document.getElementById('doc-factura-rectificada').value = doc.facturaRectificadaNum || '';
           document.getElementById('doc-motivo-rectificacion').value = doc.motivoRectificacion || '';
         }
-        capitulosEditorTemp = Array.isArray(doc.capitulos)
+        usaCapitulosEditorTemp = typeof doc.usaCapitulos === 'boolean'
+          ? doc.usaCapitulos
+          : Array.isArray(doc.capitulos) && doc.capitulos.length > 0;
+        capitulosEditorTemp = usaCapitulosEditorTemp && Array.isArray(doc.capitulos)
           ? doc.capitulos.map(capitulo => ({ ...capitulo }))
             .sort((a, b) => (Number(a.orden) || 0) - (Number(b.orden) || 0))
           : [];
         lineasEditorTemp = JSON.parse(JSON.stringify(doc.lineas || [])).map(linea => ({
           ...linea,
-          capituloId: linea.capituloId != null && capitulosEditorTemp.some(capitulo => capitulo.id != null && String(capitulo.id) === String(linea.capituloId))
+          capituloId: usaCapitulosEditorTemp && linea.capituloId != null && capitulosEditorTemp.some(capitulo => capitulo.id != null && String(capitulo.id) === String(linea.capituloId))
             ? String(linea.capituloId)
             : null
         }));
+        if (usaCapitulosEditorTemp) asegurarCapituloYAsignaciones();
       } else {
         poblarSelectClientes(clientePreseleccionado);
         document.getElementById('doc-id').value = '';
@@ -286,15 +321,13 @@ function abrirListadoDocs(seccion) {
         }
         lineasEditorTemp = [{ concepto: '', cantidad: 1, unidad: 'ud', precio: 0, capituloId: null }];
         capitulosEditorTemp = [];
+        usaCapitulosEditorTemp = false;
       }
 
+      document.getElementById('doc-usa-capitulos').checked = usaCapitulosEditorTemp;
       actualizarPresupuestosVinculables(tipo === 'albaran' && doc ? doc.presupuestoVinculadoId || '' : '');
 
-      const yaConvertido = doc && (
-        doc.estado === 'Facturado' ||
-        ConstruFactu.Store.state.documentos.some(d => d.origenPresupuestoId === doc.id)
-      );
-      document.getElementById('btn-convertir-proforma').classList.toggle('hidden', tipo !== 'presupuesto' || yaConvertido);
+      actualizarVisibilidadProforma();
       const botonEmitir = document.getElementById('btn-emitir-verifactu');
       const habilitadoVerifactu = ConstruFactu.Store.state.VERIFACTU_ENABLED === true;
       botonEmitir.classList.toggle('hidden', tipo !== 'factura' && tipo !== 'rectificativa');
@@ -329,6 +362,7 @@ function abrirListadoDocs(seccion) {
       const cont = document.getElementById('editor-lineas');
       const iva = Number(document.getElementById('doc-iva')?.value) || 0;
       const factorIva = 1 + (iva / 100);
+      if (usaCapitulosEditorTemp) asegurarCapituloYAsignaciones();
       const opcionesTarifario = ConstruFactu.Tarifario.obtenerTodos()
         .map(p => `<option value="${p.id}">${escapeHTML(p.concepto)} (${fmtEuro(p.precio)}/${escapeHTML(p.unidad)})</option>`)
         .join('');
@@ -342,11 +376,7 @@ function abrirListadoDocs(seccion) {
       const renderFilaLinea = (l, idx, indicesGrupo, posicionGrupo) => {
         const precioBase = Number(l.precio) || 0;
         const precioConIva = Math.round((precioBase * factorIva) * 100) / 100;
-        const tieneCapitulo = l.capituloId != null && capitulosEditorTemp.some(capitulo =>
-          capitulo.id != null && String(capitulo.id) === String(l.capituloId)
-        );
-        const opcionesCapitulos = `<option value="" ${tieneCapitulo ? '' : 'selected'}>Sin capítulo</option>`
-          + capitulosEditorTemp.map(capitulo =>
+        const opcionesCapitulos = capitulosEditorTemp.map(capitulo =>
             `<option value="${escapeHTML(capitulo.id)}" ${String(l.capituloId) === String(capitulo.id) ? 'selected' : ''}>${escapeHTML(capitulo.nombre || '')}</option>`
           ).join('');
 
@@ -355,10 +385,12 @@ function abrirListadoDocs(seccion) {
           <div class="flex flex-wrap items-center justify-between text-[11px] font-bold text-slate-500 gap-2">
             <span>Partida #${idx + 1}</span>
             <div class="flex flex-wrap items-center gap-1.5">
-              <label for="select-capitulo-fila-${idx + 1}" class="text-[9px] font-bold uppercase text-slate-400">Capítulo</label>
-              <select id="select-capitulo-fila-${idx + 1}" aria-label="Capítulo de la partida ${idx + 1}" data-change="cambiarCapituloLinea" data-change-args='[${idx},"$value"]' class="max-w-[130px] px-2 py-1 rounded border bg-white text-[10px] text-slate-700 font-bold truncate">
-                ${opcionesCapitulos}
-              </select>
+              ${usaCapitulosEditorTemp ? `
+                <label for="select-capitulo-fila-${idx + 1}" class="text-[9px] font-bold uppercase text-slate-400">Capítulo</label>
+                <select id="select-capitulo-fila-${idx + 1}" aria-label="Capítulo de la partida ${idx + 1}" data-change="cambiarCapituloLinea" data-change-args='[${idx},"$value"]' class="max-w-[130px] px-2 py-1 rounded border bg-white text-[10px] text-slate-700 font-bold truncate">
+                  ${opcionesCapitulos}
+                </select>
+              ` : ''}
               <select id="select-tarifario-fila-${idx + 1}" data-change="seleccionarPartidaTarifario" data-change-args='[${idx},"$value"]' class="max-w-[130px] sm:max-w-[180px] px-2 py-1 rounded border bg-white text-[10px] text-indigo-700 font-bold truncate">
                 <option value="">📐 Tarifario...</option>
                 ${opcionesTarifario}
@@ -433,13 +465,10 @@ function abrirListadoDocs(seccion) {
         `;
       };
 
-      const lineasSinCapitulo = renderGrupoLineas(null);
-      cont.innerHTML = capitulosEditorTemp.map(renderCapitulo).join('')
-        + (lineasSinCapitulo ? `
-          <section class="rounded-xl border border-slate-200 bg-white overflow-hidden">
-            <h4 class="bg-slate-100 px-3 py-2 text-xs font-extrabold uppercase text-slate-700">Sin capítulo</h4>
-            <div class="p-3 space-y-3">${lineasSinCapitulo}</div>
-          </section>` : '');
+      const indicesLegacy = lineasEditorTemp.map((linea, index) => index);
+      cont.innerHTML = usaCapitulosEditorTemp
+        ? capitulosEditorTemp.map(renderCapitulo).join('')
+        : lineasEditorTemp.map((linea, index) => renderFilaLinea(linea, index, indicesLegacy, index)).join('');
 
       cont.querySelectorAll('input[id^="input-precio-fila-"], input[id^="input-precio-iva-fila-"]')
         .forEach(input => input.addEventListener('blur', formatearPrecioInput));
@@ -579,6 +608,52 @@ function abrirListadoDocs(seccion) {
       return resultado;
     }
 
+    function crearCapituloTemporal() {
+      let id;
+      do {
+        id = 'cap_' + Date.now() + Math.random().toString(36).substring(2, 8);
+      } while (capitulosEditorTemp.some(capitulo => capitulo.id === id));
+      const capitulo = {
+        id,
+        nombre: 'CAPÍTULO ' + numeroRomano(capitulosEditorTemp.length + 1),
+        orden: capitulosEditorTemp.length + 1
+      };
+      capitulosEditorTemp.push(capitulo);
+      return capitulo;
+    }
+
+    function asegurarCapituloYAsignaciones() {
+      if (!usaCapitulosEditorTemp) return;
+      const primerCapitulo = capitulosEditorTemp[0] || crearCapituloTemporal();
+      const idsValidos = new Set(capitulosEditorTemp.map(capitulo => String(capitulo.id)));
+      lineasEditorTemp.forEach(linea => {
+        if (linea.capituloId == null || !idsValidos.has(String(linea.capituloId))) {
+          linea.capituloId = String(primerCapitulo.id);
+        }
+      });
+    }
+
+    async function cambiarUsoCapitulos(toggle) {
+      const checkbox = toggle && typeof toggle === 'object'
+        ? toggle
+        : document.getElementById('doc-usa-capitulos');
+      if (checkbox.checked) {
+        usaCapitulosEditorTemp = true;
+        asegurarCapituloYAsignaciones();
+      } else {
+        if (!usaCapitulosEditorTemp) return;
+        if (!(await confirmar('Los capítulos se eliminarán, pero las partidas se conservan. ¿Continuar?'))) {
+          checkbox.checked = true;
+          return;
+        }
+        usaCapitulosEditorTemp = false;
+        capitulosEditorTemp = [];
+        lineasEditorTemp.forEach(linea => { linea.capituloId = null; });
+      }
+      renderLineasEditor();
+      recalcularEditor();
+    }
+
     function ordenarCapitulosEditor() {
       capitulosEditorTemp.forEach((capitulo, index) => { capitulo.orden = index + 1; });
     }
@@ -594,15 +669,13 @@ function abrirListadoDocs(seccion) {
     }
 
     function agregarCapituloEditor() {
-      let id;
-      do {
-        id = 'cap_' + Date.now() + Math.random().toString(36).substring(2, 8);
-      } while (capitulosEditorTemp.some(capitulo => capitulo.id === id));
-      capitulosEditorTemp.push({
-        id,
-        nombre: 'CAPÍTULO ' + numeroRomano(capitulosEditorTemp.length + 1),
-        orden: capitulosEditorTemp.length + 1
-      });
+      if (!usaCapitulosEditorTemp) {
+        usaCapitulosEditorTemp = true;
+        asegurarCapituloYAsignaciones();
+        document.getElementById('doc-usa-capitulos').checked = true;
+      } else {
+        crearCapituloTemporal();
+      }
       renderLineasEditor();
       recalcularEditor();
     }
@@ -625,8 +698,14 @@ function abrirListadoDocs(seccion) {
     function eliminarCapituloEditor(id) {
       const capitulo = capitulosEditorTemp.find(item => String(item.id) === String(id));
       if (!capitulo) return;
+      if (capitulosEditorTemp.length === 1) {
+        avisar('Debe existir al menos un capítulo');
+        return;
+      }
+      const indice = capitulosEditorTemp.indexOf(capitulo);
+      const destino = capitulosEditorTemp[indice - 1] || capitulosEditorTemp[indice + 1];
       lineasEditorTemp.forEach(linea => {
-        if (String(linea.capituloId) === String(id)) linea.capituloId = null;
+        if (String(linea.capituloId) === String(id)) linea.capituloId = String(destino.id);
       });
       capitulosEditorTemp = capitulosEditorTemp.filter(item => String(item.id) !== String(id));
       capitulosColapsados.delete(String(id));
@@ -669,7 +748,10 @@ function abrirListadoDocs(seccion) {
     }
 
     function agregarLineaEditor(capituloId = null) {
-      const capitulo = capitulosEditorTemp.find(item => String(item.id) === String(capituloId));
+      if (usaCapitulosEditorTemp) asegurarCapituloYAsignaciones();
+      const capitulo = usaCapitulosEditorTemp
+        ? capitulosEditorTemp.find(item => String(item.id) === String(capituloId)) || capitulosEditorTemp[0]
+        : null;
       lineasEditorTemp.push({ concepto: '', cantidad: 1, unidad: 'ud', precio: 0, capituloId: capitulo ? String(capitulo.id) : null });
       renderLineasEditor();
       recalcularEditor();
@@ -684,11 +766,6 @@ function abrirListadoDocs(seccion) {
 
     function recalcularEditor() {
       const iva = Number(document.getElementById('doc-iva').value) || 0;
-      console.log("Recalculando totales...", lineasEditorTemp.map(linea => ({
-        cantidad: Number(linea.cantidad) || 0,
-        precioBase: Number(linea.precio) || 0,
-        importe: (Number(linea.cantidad) || 0) * (Number(linea.precio) || 0)
-      })));
       const t = ConstruFactu.Money.totales({ lineas: lineasEditorTemp, iva });
       document.getElementById('ed-base').textContent = fmtEuro(t.base);
       document.getElementById('ed-iva-cuota').textContent = fmtEuro(t.cuota);
@@ -718,7 +795,12 @@ function abrirListadoDocs(seccion) {
       const id = document.getElementById('doc-id').value;
       const tipo = document.getElementById('doc-tipo').value;
       const clienteId = document.getElementById('doc-cliente').value;
+      if (usaCapitulosEditorTemp) asegurarCapituloYAsignaciones();
       if (!clienteId) { avisar('Selecciona un cliente.'); return null; }
+      if (usaCapitulosEditorTemp && capitulosEditorTemp.some(capitulo => !String(capitulo.nombre || '').trim())) {
+        avisar('Todos los capítulos deben tener un nombre. Completa los nombres o desactiva la organización por capítulos.');
+        return null;
+      }
 
       const lineasLimpias = lineasEditorTemp.map(({ concepto, cantidad, unidad, precio, capituloId }) => ({
         concepto, cantidad, unidad, precio, capituloId: capituloId == null || capituloId === '' ? null : String(capituloId)
@@ -728,9 +810,6 @@ function abrirListadoDocs(seccion) {
         nombre: String(capitulo.nombre || ''),
         orden: index + 1
       }));
-      const camposCapitulos = capitulosLimpios.length || Array.isArray(
-        ConstruFactu.Store.state.documentos.find(doc => doc.id === id)?.capitulos
-      ) ? { capitulos: capitulosLimpios } : {};
       const obraVal = document.getElementById('doc-obra').value.trim();
       const esRect = tipo === 'rectificativa';
 
@@ -746,7 +825,7 @@ function abrirListadoDocs(seccion) {
           ...existente, clienteId, obra: obraVal, fecha: document.getElementById('doc-fecha').value,
           iva: Number(document.getElementById('doc-iva').value), 
           estado: tipo === 'presupuesto' ? estadoVal : existente.estado,
-          ...camposCapitulos,
+          usaCapitulos: usaCapitulosEditorTemp,
           lineas: lineasLimpias,
           facturaRectificadaNum: esRect ? document.getElementById('doc-factura-rectificada').value.trim().toUpperCase() : undefined,
           motivoRectificacion: esRect ? document.getElementById('doc-motivo-rectificacion').value.trim() : undefined
@@ -757,10 +836,15 @@ function abrirListadoDocs(seccion) {
         docObj = {
           id: 'd' + Date.now(), tipo, numero: prefijos[tipo] + String(count).padStart(3, '0'),
           clienteId, obra: obraVal, fecha: document.getElementById('doc-fecha').value, iva: Number(document.getElementById('doc-iva').value),
-          estado: estadoVal, ...camposCapitulos, lineas: lineasLimpias,
+          estado: estadoVal, usaCapitulos: usaCapitulosEditorTemp, lineas: lineasLimpias,
           facturaRectificadaNum: esRect ? document.getElementById('doc-factura-rectificada').value.trim().toUpperCase() : undefined,
           motivoRectificacion: esRect ? document.getElementById('doc-motivo-rectificacion').value.trim() : undefined
         };
+      }
+      if (usaCapitulosEditorTemp) {
+        docObj.capitulos = capitulosLimpios;
+      } else {
+        delete docObj.capitulos;
       }
       if (tipo === 'albaran') {
         const presupuestoId = document.getElementById('doc-presupuesto-vinculado').value;
@@ -848,6 +932,7 @@ function abrirListadoDocs(seccion) {
           iva: presupuesto.iva,
           estado: 'Proforma',
           observaciones: presupuesto.observaciones || '',
+          usaCapitulos: presupuesto.usaCapitulos === true,
           ...(Array.isArray(presupuesto.capitulos) ? { capitulos: presupuesto.capitulos.map(capitulo => ({ ...capitulo })) } : {}),
           lineas: (presupuesto.lineas || []).map(linea => ({
             ...linea,
@@ -906,6 +991,8 @@ function abrirListadoDocs(seccion) {
   window.duplicarDocumento = CF.duplicarDocumento;
   CF.volverDeEditor = function() { return volverDeEditor.apply(this, arguments); };
   window.volverDeEditor = CF.volverDeEditor;
+  CF.actualizarVisibilidadProforma = function() { return actualizarVisibilidadProforma.apply(this, arguments); };
+  window.actualizarVisibilidadProforma = CF.actualizarVisibilidadProforma;
   CF.abrirEditorDocumento = function() { return abrirEditorDocumento.apply(this, arguments); };
   window.abrirEditorDocumento = CF.abrirEditorDocumento;
   CF.actualizarPresupuestosVinculables = function() { return actualizarPresupuestosVinculables.apply(this, arguments); };
@@ -934,6 +1021,8 @@ function abrirListadoDocs(seccion) {
   window.reordenarCapituloEditor = CF.reordenarCapituloEditor;
   CF.eliminarCapituloEditor = function() { return eliminarCapituloEditor.apply(this, arguments); };
   window.eliminarCapituloEditor = CF.eliminarCapituloEditor;
+  CF.cambiarUsoCapitulos = function() { return cambiarUsoCapitulos.apply(this, arguments); };
+  window.cambiarUsoCapitulos = CF.cambiarUsoCapitulos;
   CF.alternarCapituloEditor = function() { return alternarCapituloEditor.apply(this, arguments); };
   window.alternarCapituloEditor = CF.alternarCapituloEditor;
   CF.cambiarCapituloLinea = function() { return cambiarCapituloLinea.apply(this, arguments); };

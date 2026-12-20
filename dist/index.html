@@ -456,7 +456,7 @@
           </div>
           <div id="wrapper-doc-estado" class="pt-1">
             <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Estado del Presupuesto</label>
-            <select id="doc-estado" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800">
+            <select id="doc-estado" data-change="actualizarVisibilidadProforma" data-change-args='["$value"]' class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800">
               <option value="Borrador">Borrador</option>
               <option value="Enviado">Enviado</option>
               <option value="Aceptado">Aceptado</option>
@@ -469,7 +469,11 @@
         <div class="bg-white p-4 rounded-2xl border border-slate-200">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
             <h3 class="text-xs font-extrabold uppercase text-slate-600">Partidas</h3>
-            <div class="flex flex-wrap gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <label for="doc-usa-capitulos" class="flex items-center gap-2 px-2 py-1 text-[11px] font-bold text-slate-600">
+                <input id="doc-usa-capitulos" type="checkbox" data-change="cambiarUsoCapitulos" data-change-args='["$this"]' class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                <span>Organizar por capítulos</span>
+              </label>
               <button type="button" data-click="agregarCapituloEditor" class="px-3 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-800 text-xs font-bold">+ Nuevo capítulo</button>
               <button type="button" data-click="agregarLineaEditor" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold">+ Añadir Partida</button>
             </div>
