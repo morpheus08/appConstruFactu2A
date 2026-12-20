@@ -452,12 +452,15 @@ function abrirListadoDocs(seccion) {
         const subtotalCents = lineasDelGrupo(id).reduce((total, item) =>
           total + ConstruFactu.Money.lineaC(item.linea.cantidad, item.linea.precio), 0);
         const argsCapitulo = escapeHTML(JSON.stringify([id]));
+        const argsNombreCapitulo = JSON.stringify([id, '$value'])
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
         const argsAnterior = escapeHTML(JSON.stringify([index, -1]));
         const argsSiguiente = escapeHTML(JSON.stringify([index, 1]));
         return `
           <section class="rounded-xl border border-slate-200 bg-white overflow-hidden">
             <div class="flex flex-wrap items-center gap-2 bg-slate-100 p-3">
-              <input type="text" aria-label="Nombre del capítulo ${index + 1}" value="${escapeHTML(capitulo.nombre || '')}" data-input="actualizarNombreCapitulo" data-input-args='${argsCapitulo.replace(/"/g, '&quot;').replace(/'/g, '&#39;')}' class="min-w-[130px] flex-1 px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs font-extrabold text-slate-800">
+              <input type="text" aria-label="Nombre del capítulo ${index + 1}" value="${escapeHTML(capitulo.nombre || '')}" data-input="actualizarNombreCapitulo" data-input-args='${argsNombreCapitulo}' class="min-w-[130px] flex-1 px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs font-extrabold text-slate-800">
               <span data-subtotal-capitulo="${escapeHTML(id)}" class="shrink-0 text-[11px] font-extrabold text-slate-700">Subtotal capítulo: ${fmtEuro(subtotalCents / 100)}</span>
               <div class="flex items-center gap-1">
                 <button type="button" data-click="reordenarCapituloEditor" data-click-args='${argsAnterior.replace(/"/g, '&quot;').replace(/'/g, '&#39;')}' aria-label="Subir capítulo" title="Subir capítulo" ${index === 0 ? 'disabled' : ''} class="px-2 py-1.5 rounded-lg bg-white border text-xs font-bold disabled:opacity-40">↑</button>
