@@ -92,6 +92,7 @@ function verPDFDocumento(id) {
       const esRect = doc.tipo === 'rectificativa';
       const esEmitida = (doc.tipo === 'factura' || esRect) && ConstruFactu.Documentos.estaEmitido(doc);
       const esOficialVerifactu = doc.estado === 'Oficial';
+      const mostrarDatosVerifactu = ConstruFactu.Store.state.VERIFACTU_ENABLED === true && esOficialVerifactu && esEmitida;
       const etiquetaEmision = esRect
         ? (esOficialVerifactu ? 'RECTIFICATIVA OFICIAL' : 'RECTIFICATIVA EMITIDA')
         : (esOficialVerifactu ? 'FACTURA OFICIAL' : 'FACTURA EMITIDA');
@@ -108,6 +109,33 @@ function verPDFDocumento(id) {
       container.style.minHeight = '265mm';
 
       const topDiv = document.createElement('div');
+      if (mostrarDatosVerifactu) {
+        const bloqueQR = document.createElement('div');
+        bloqueQR.className = 'flex items-center';
+        bloqueQR.style.display = 'flex';
+        bloqueQR.style.alignItems = 'center';
+        bloqueQR.style.gap = '6mm';
+        bloqueQR.style.marginBottom = '6mm';
+
+        const zonaSilencio = document.createElement('div');
+        zonaSilencio.style.padding = '6mm';
+        const qr = document.createElement('img');
+        qr.src = generarDataUrlQRVerifactu(doc, empresa, tot.total);
+        qr.alt = 'Código QR de validación AEAT';
+        qr.style.display = 'block';
+        qr.style.width = '35mm';
+        qr.style.height = '35mm';
+        qr.style.objectFit = 'contain';
+        zonaSilencio.appendChild(qr);
+        bloqueQR.appendChild(zonaSilencio);
+
+        const etiquetaQR = document.createElement('div');
+        etiquetaQR.textContent = 'VERI*FACTU';
+        etiquetaQR.style.fontSize = '9pt';
+        etiquetaQR.style.fontWeight = '700';
+        bloqueQR.appendChild(etiquetaQR);
+        topDiv.appendChild(bloqueQR);
+      }
 
       const headerDiv = document.createElement('div');
       headerDiv.className = 'border-b-2 border-slate-900 pb-5 mb-6 flex flex-col sm:flex-row justify-between items-start gap-4';
@@ -285,14 +313,10 @@ function verPDFDocumento(id) {
         const bottomDiv = document.createElement('div');
         bottomDiv.className = 'no-corte';
         let datosVerifactuHTML = '';
-        if (window.ConstruFactu.Store.state.VERIFACTU_ENABLED === true && esOficialVerifactu) {
-          const qrDataUrl = generarDataUrlQRVerifactu(doc, empresa, tot.total);
+        if (mostrarDatosVerifactu) {
           datosVerifactuHTML = `
-            <div style="display:flex;align-items:center;gap:12px">
-              <div class="space-y-1">
+            <div class="space-y-1">
               <div class="text-[9px] text-slate-600">Huella SHA-256: <span class="font-mono text-[8px]">${doc.hashVerifactu || ''}</span></div>
-              </div>
-              <img src="${qrDataUrl}" alt="Código QR de validación AEAT" style="display:block;width:80px;height:80px;object-fit:contain" class="h-20 w-20 shrink-0">
             </div>
           `;
         }
@@ -352,6 +376,7 @@ function verPDFDocumento(id) {
       const esRect = d.tipo === 'rectificativa';
       const esEmitida = (d.tipo === 'factura' || esRect) && ConstruFactu.Documentos.estaEmitido(d);
       const esOficialVerifactu = d.estado === 'Oficial';
+      const mostrarDatosVerifactu = S.VERIFACTU_ENABLED === true && esOficialVerifactu && esEmitida;
       const etiquetaEmision = esRect
         ? (esOficialVerifactu ? 'RECTIFICATIVA OFICIAL' : 'RECTIFICATIVA EMITIDA')
         : (esOficialVerifactu ? 'FACTURA OFICIAL' : 'FACTURA EMITIDA');
@@ -365,6 +390,14 @@ function verPDFDocumento(id) {
 
       // ── Cabecera ──
       let y = TOP, xT = L;
+      if (mostrarDatosVerifactu) {
+        const qrDataUrl = generarDataUrlQRVerifactu(d, emp, tot.total);
+        const qrSize = 35, qrX = L, qrY = TOP;
+        pdf.addImage(qrDataUrl, 'PNG', qrX, qrY, qrSize, qrSize);
+        fuente('bold', 9); txt(C.ink);
+        pdf.text('VERI*FACTU', qrX + qrSize + 6, qrY + (qrSize / 2) + 1.5);
+        y = qrY + qrSize + 12;
+      }
       const logo = await prepararLogo(emp.logo);
       if (logo) { const k = Math.min(14 / logo.w, 14 / logo.h), w = logo.w * k, h = logo.h * k; pdf.addImage(logo.data, 'PNG', L + (14 - w) / 2, y + (14 - h) / 2, w, h); xT = L + 18; }
       fuente('bold', 15); txt(C.ink);
@@ -511,15 +544,12 @@ function verPDFDocumento(id) {
 
       // ── Datos locales de la factura oficial ──
       if (esEmitida) {
-        const mostrarDatosVerifactu = S.VERIFACTU_ENABLED === true && esOficialVerifactu;
         asegurar(mostrarDatosVerifactu ? 26 : 20); yy += 2;
         pdf.setDrawColor(...C.claro); pdf.setLineWidth(0.4); pdf.setLineDashPattern([1.6, 1.6], 0); pdf.line(L, yy, R, yy); pdf.setLineDashPattern([], 0);
         fuente('bold', 7.5); txt(C.ink); pdf.text(etiquetaEmision, L, yy + 6);
-        if (S.VERIFACTU_ENABLED === true && esOficialVerifactu) {
-          const qrDataUrl = generarDataUrlQRVerifactu(d, emp, tot.total);
+        if (mostrarDatosVerifactu) {
           fuente('normal', 7); txt(C.gris); pdf.text('Huella SHA-256:', L, yy + 11);
           pdf.setFont('courier', 'normal'); pdf.setFontSize(6); pdf.text(pdfTxt(d.hashVerifactu || ''), L + 20, yy + 11);
-          pdf.addImage(qrDataUrl, 'PNG', R - 22, yy + 1, 21, 21);
         }
       }
 

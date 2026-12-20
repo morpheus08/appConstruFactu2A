@@ -501,6 +501,7 @@ function abrirListadoDocs(seccion) {
 
     function actualizarConceptoLinea(idx, valor) {
       if (!lineasEditorTemp[idx]) return;
+      marcarLineaTarifarioManual(lineasEditorTemp[idx]);
       lineasEditorTemp[idx].concepto = valor;
       recalcularEditor();
 
@@ -550,6 +551,7 @@ function abrirListadoDocs(seccion) {
       const linea = lineasEditorTemp[idx];
       if (!linea || !partida) return;
 
+      delete linea.tarifarioVinculoManual;
       linea.concepto = partida.concepto || '';
       linea.unidad = partida.unidad || 'ud';
       linea.precio = Number(partida.precio) || 0;
@@ -579,7 +581,15 @@ function abrirListadoDocs(seccion) {
       }
     }
 
+    function marcarLineaTarifarioManual(linea) {
+      delete linea.tarifarioId;
+      linea.tarifarioVinculoManual = true;
+    }
+
     function actualizarCampoLinea(idx, campo, val) {
+      if (campo === 'unidad' || campo === 'concepto') {
+        marcarLineaTarifarioManual(lineasEditorTemp[idx]);
+      }
       lineasEditorTemp[idx][campo] = campo === 'unidad' || campo === 'concepto' ? val : (Number(val) || 0);
       recalcularEditor();
     }
@@ -1030,18 +1040,38 @@ function abrirListadoDocs(seccion) {
       ) || null;
     }
 
+    function buscarPartidaTarifarioPorConceptoYUnidad(concepto, unidad) {
+      const conceptoNormalizado = String(concepto || '').trim().toLowerCase();
+      const unidadNormalizada = String(unidad || '').trim();
+      if (!conceptoNormalizado || !unidadNormalizada) return null;
+
+      const coincidencias = (ConstruFactu.Store.state.catalogoPrecios || []).filter(partida =>
+        !partida.deletedAt &&
+        String(partida.concepto || '').trim().toLowerCase() === conceptoNormalizado &&
+        String(partida.unidad || '').trim() === unidadNormalizada
+      );
+      return coincidencias.length === 1 ? coincidencias[0] : null;
+    }
+
     function abrirModalCDP(datosIniciales, onAplicar) {
       if (!datosIniciales || typeof datosIniciales !== 'object' || typeof onAplicar !== 'function') {
         throw new TypeError('El cálculo de partida requiere datos iniciales y un callback de aplicación.');
       }
+      const tarifarioIdInicial = datosIniciales.tarifarioId === undefined || datosIniciales.tarifarioId === null
+        ? null
+        : String(datosIniciales.tarifarioId);
+      const partidaVinculada = datosIniciales.origen === 'documento'
+        ? obtenerPartidaTarifarioVinculada(tarifarioIdInicial) ||
+          (!tarifarioIdInicial && datosIniciales.permitirFallbackTarifario !== false
+            ? buscarPartidaTarifarioPorConceptoYUnidad(datosIniciales.concepto, datosIniciales.unidad)
+            : null)
+        : null;
       datosModalDescomposicion = {
         concepto: String(datosIniciales.concepto || ''),
         unidad: String(datosIniciales.unidad || 'ud'),
         precioActual: Number.isFinite(Number(datosIniciales.precioActual)) ? Number(datosIniciales.precioActual) : 0,
         origen: datosIniciales.origen === 'documento' ? 'documento' : null,
-        tarifarioId: datosIniciales.tarifarioId === undefined || datosIniciales.tarifarioId === null
-          ? null
-          : String(datosIniciales.tarifarioId)
+        tarifarioId: partidaVinculada ? String(partidaVinculada.id) : null
       };
       callbackAplicarDescomposicion = onAplicar;
       descomposicionLineaActiva = datosIniciales.descomposicion
@@ -1060,7 +1090,8 @@ function abrirListadoDocs(seccion) {
         precioActual: linea.precio,
         descomposicion: linea.descomposicion,
         origen: 'documento',
-        tarifarioId: linea.tarifarioId
+        tarifarioId: linea.tarifarioId,
+        permitirFallbackTarifario: !linea.tarifarioVinculoManual
       }, (precioUnitario, descomposicion) => {
         linea.descomposicion = descomposicion;
         linea.precio = precioUnitario;

@@ -156,11 +156,12 @@
         <li><a class="flex gap-4 py-3 font-semibold text-slate-800 hover:text-indigo-700" href="#capitulo-2"><span class="text-indigo-700">02</span> El menú principal</a></li>
         <li><a class="flex gap-4 py-3 font-semibold text-slate-800 hover:text-indigo-700" href="#capitulo-3"><span class="text-indigo-700">03</span> El Tarifario: tu catálogo</a></li>
         <li><a class="flex gap-4 py-3 font-semibold text-slate-800 hover:text-indigo-700" href="#capitulo-4"><span class="text-indigo-700">04</span> Clientes y proveedores</a></li>
-        <li><a class="flex gap-4 py-3 font-semibold text-slate-800 hover:text-indigo-700" href="#capitulo-5"><span class="text-indigo-700">05</span> Presupuestos y facturas: el editor</a></li>
+        <li><a class="flex gap-4 py-3 font-semibold text-slate-800 hover:text-indigo-700" href="#capitulo-5"><span class="text-indigo-700">05</span> Presupuestos, capítulos y facturas: el editor</a></li>
         <li><a class="flex gap-4 py-3 font-semibold text-slate-800 hover:text-indigo-700" href="#capitulo-6"><span class="text-indigo-700">06</span> Mediciones y notas: croquis</a></li>
         <li><a class="flex gap-4 py-3 font-semibold text-slate-800 hover:text-indigo-700" href="#capitulo-7"><span class="text-indigo-700">07</span> Gastos</a></li>
         <li><a class="flex gap-4 py-3 font-semibold text-slate-800 hover:text-indigo-700" href="#capitulo-8"><span class="text-indigo-700">08</span> Sincronización y copias de seguridad</a></li>
         <li><a class="flex gap-4 py-3 font-semibold text-slate-800 hover:text-indigo-700" href="#capitulo-9"><span class="text-indigo-700">09</span> Preguntas frecuentes y licencia</a></li>
+        <li><a class="flex gap-4 py-3 font-semibold text-slate-800 hover:text-indigo-700" href="#capitulo-10"><span class="text-indigo-700">10</span> Cálculo de Partidas por Descomposición (CDP)</a></li>
       </ol>
       <aside class="mt-8 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-relaxed text-amber-950">
         <strong>Consejo para empezar:</strong> configura primero los datos de tu empresa y crea algunos clientes y partidas habituales. Después, prepara una copia de seguridad antes de empezar a trabajar con documentos reales.
@@ -259,6 +260,7 @@
         <img src="assets/manual-pdf/manualPdf (2).png" alt="Listado o formulario del tarifario" class="max-w-full h-auto mx-auto border rounded shadow-sm my-4">
         <figcaption class="text-center text-xs text-slate-500">Organiza las partidas por capítulo, unidad y precio.</figcaption>
       </figure>
+      <p class="mt-5 leading-relaxed text-slate-700">Si quieres calcular el precio de una partida por descomposición (mano de obra, materiales, medios auxiliares, % CI/GG/BI), pulsa el botón 🧮 en el listado o en el formulario de nueva partida. Se explica con detalle en el capítulo de Cálculo de Partidas.</p>
     </section>
 
     <section id="capitulo-4" class="manual-sheet manual-chapter rounded-2xl border border-slate-200" aria-labelledby="titulo-capitulo-4">
@@ -330,6 +332,33 @@
       <figure>
         <img src="assets/manual-pdf/manualPdf (34).png" alt="Vista previa del documento en formato A4" class="max-w-full h-auto mx-auto border rounded shadow-sm my-4">
         <figcaption class="text-center text-xs text-slate-500">Comprueba el PDF antes de imprimirlo o enviarlo.</figcaption>
+      </figure>
+
+      <h3 class="mt-8 border-t border-slate-200 pt-6 text-2xl font-extrabold text-slate-900">Organizar un presupuesto por capítulos</h3>
+      <p class="mt-3 leading-relaxed text-slate-700">Cuando el presupuesto crece, una sola lista de partidas puede hacerse larga hasta para quien la ha escrito. Activa <strong>Organizar por capítulos</strong>, encima de las partidas, para agrupar el trabajo por zonas o especialidades. Al activarlo, ConstruFactu crea el <strong>CAPÍTULO I</strong> y coloca dentro las partidas que ya tenías.</p>
+      <figure class="mt-4 keep-together">
+        <img src="assets/manual-pdf/cap-1-toggle.png" alt="Interruptor para organizar el presupuesto por capítulos" class="max-w-full h-auto rounded shadow my-4 mx-auto">
+        <figcaption class="text-center text-xs text-slate-500">Activa la organización por capítulos desde el editor del presupuesto.</figcaption>
+      </figure>
+      <ol class="mt-4 list-decimal space-y-3 pl-6 leading-relaxed text-slate-700">
+        <li>Pulsa <strong>+ Nuevo capítulo</strong> para añadir otro bloque. Puedes escribir el nombre que quieras: Demoliciones, Tabiquería, Electricidad... Sin ceremonias.</li>
+        <li>Asigna cada partida desde su desplegable <strong>Capítulo</strong>. Usa las flechas <strong>↑↓</strong> para ordenar capítulos y partidas.</li>
+        <li>Verás el subtotal de cada capítulo mientras editas. Así puedes revisar de un vistazo cuánto suma cada parte de la obra.</li>
+        <li>Antes de guardar, pon nombre a todos los capítulos. Si alguno está vacío, el editor te avisará y no guardará hasta que lo completes.</li>
+        <li>En el PDF las partidas aparecen agrupadas y al final se incluye un resumen de capítulos.</li>
+        <li>Si desactivas <strong>Organizar por capítulos</strong>, se eliminan los capítulos, pero las partidas se conservan. Para un presupuesto pequeño, puedes seguir trabajando como siempre.</li>
+      </ol>
+      <figure class="mt-4 keep-together">
+        <img src="assets/manual-pdf/cap-2-capitulos.png" alt="Capítulos y asignación de partidas" class="max-w-full h-auto rounded shadow my-4 mx-auto">
+        <figcaption class="text-center text-xs text-slate-500">Nombra los capítulos y asigna las partidas que correspondan.</figcaption>
+      </figure>
+      <figure class="keep-together">
+        <img src="assets/manual-pdf/cap-3-subtotales.png" alt="Subtotales de las partidas organizadas por capítulo" class="max-w-full h-auto rounded shadow my-4 mx-auto">
+        <figcaption class="text-center text-xs text-slate-500">Los subtotales permiten revisar cada bloque del presupuesto.</figcaption>
+      </figure>
+      <figure class="keep-together">
+        <img src="assets/manual-pdf/cap-4-pdf.png" alt="Resumen de capítulos en el PDF del presupuesto" class="max-w-full h-auto rounded shadow my-4 mx-auto">
+        <figcaption class="text-center text-xs text-slate-500">El PDF presenta los capítulos y su resumen al final.</figcaption>
       </figure>
     </section>
 
@@ -463,6 +492,62 @@
       <aside class="mt-7 rounded-xl border border-slate-300 bg-slate-50 p-4 text-sm leading-relaxed text-slate-700">
         <strong>Nota importante:</strong> ConstruFactu es una herramienta de gestión. Esta guía no es asesoramiento fiscal ni legal y no garantiza por sí sola el cumplimiento de obligaciones tributarias. Verifica los datos, las series, el tratamiento del IVA y los requisitos de facturación con tu asesoría y con la normativa vigente.
       </aside>
+    </section>
+
+    <section id="capitulo-10" class="manual-sheet manual-chapter rounded-2xl border border-slate-200" aria-labelledby="titulo-capitulo-10">
+      <header class="mb-6 border-b border-slate-200 pb-5">
+        <p class="text-xs font-extrabold uppercase tracking-[0.2em] text-indigo-700">Capítulo 10</p>
+        <h2 id="titulo-capitulo-10" class="mt-2 text-3xl font-black tracking-tight text-slate-950">Cálculo de Partidas por Descomposición (CDP)</h2>
+        <p class="mt-3 leading-relaxed text-slate-600">Desglosa los costes de una partida y obtén su precio unitario paso a paso.</p>
+      </header>
+
+      <p class="leading-relaxed text-slate-700">En vez de poner un precio “porque más o menos sale eso”, puedes calcularlo desde sus componentes. El CDP suma mano de obra, materiales y medios auxiliares, y después aplica los porcentajes de costes indirectos, gastos generales y beneficio industrial. El resultado es el <strong>Precio Unitario</strong>, listo para usar.</p>
+
+      <h3 class="mt-7 text-xl font-extrabold text-slate-900">Calcular una partida en el documento</h3>
+      <ol class="mt-3 list-decimal space-y-3 pl-6 leading-relaxed text-slate-700">
+        <li>En una línea del presupuesto, pulsa el botón 🧮 <strong>Calcular partida</strong>.</li>
+      </ol>
+      <figure class="mt-4 keep-together">
+        <img src="assets/manual-pdf/cdp-1-boton.png" alt="Botón Calcular partida en el editor de documentos" class="max-w-full h-auto rounded shadow my-4 mx-auto">
+        <figcaption class="text-center text-xs text-slate-500">Abre el cálculo desde el botón de la línea.</figcaption>
+      </figure>
+      <ol start="2" class="mt-3 list-decimal space-y-3 pl-6 leading-relaxed text-slate-700">
+        <li>En el modal, completa las secciones que correspondan:
+          <ul class="mt-2 list-disc space-y-2 pl-6">
+            <li><strong>MANO DE OBRA:</strong> horas de trabajo por precio/hora; por ejemplo, Oficial 1.ª: 0,5 h × 18 €/h.</li>
+            <li><strong>MATERIALES:</strong> cantidad y unidad por precio; por ejemplo, Placa PYL 12.5: 2 m² × 4,5 €/m².</li>
+            <li><strong>MEDIOS AUXILIARES:</strong> alquiler de maquinaria o la parte proporcional de los andamios. Si una partida no necesita alguno de estos conceptos, déjalo sin líneas.</li>
+          </ul>
+        </li>
+        <li>Ajusta los porcentajes <strong>CI %</strong>, <strong>GG %</strong> y <strong>BI %</strong>. Los valores iniciales son 3%, 13% y 6%; puedes cambiarlos para esta partida.</li>
+        <li>Revisa el cálculo en vivo: <strong>Coste directo → + CI → Precio de coste → + GG → + BI → Precio Unitario</strong>. Es una suma por etapas; no hace falta sacar la calculadora del cajón.</li>
+        <li>Pulsa <strong>Usar este precio en la partida</strong>. El precio base y el total de la línea se actualizan, y la descomposición queda guardada en esa línea.</li>
+      </ol>
+      <figure class="mt-4 keep-together">
+        <img src="assets/manual-pdf/cdp-2-modal.png" alt="Modal CDP con las secciones de mano de obra, materiales y medios auxiliares" class="max-w-full h-auto rounded shadow my-4 mx-auto">
+        <figcaption class="text-center text-xs text-slate-500">Introduce los componentes de la partida en el modal CDP.</figcaption>
+      </figure>
+      <figure class="keep-together">
+        <img src="assets/manual-pdf/cdp-3-pie.png" alt="Resultado y botón para usar el precio calculado" class="max-w-full h-auto rounded shadow my-4 mx-auto">
+        <figcaption class="text-center text-xs text-slate-500">Aplica el Precio Unitario calculado a la línea del documento.</figcaption>
+      </figure>
+
+      <h3 class="mt-8 border-t border-slate-200 pt-6 text-xl font-extrabold text-slate-900">Porcentajes por defecto y uso desde el Tarifario</h3>
+      <p class="mt-3 leading-relaxed text-slate-700">En <strong>Ajustes → Mi Empresa</strong> encontrarás el bloque <strong>Porcentajes de Cálculo de Partidas (CDP)</strong>. Ahí puedes cambiar los valores por defecto de CI (3%), GG (13%) y BI (6%). Los porcentajes también se pueden ajustar en cada partida, sin cambiar los valores generales.</p>
+      <figure class="mt-4 keep-together">
+        <img src="assets/manual-pdf/cdp-4-porcentajes-ajustes.png" alt="Porcentajes CDP por defecto en Ajustes de Mi Empresa" class="max-w-full h-auto rounded shadow my-4 mx-auto">
+        <figcaption class="text-center text-xs text-slate-500">Configura los valores iniciales para tus nuevos cálculos.</figcaption>
+      </figure>
+      <p class="mt-4 leading-relaxed text-slate-700">También puedes abrir el CDP desde el <strong>Tarifario</strong>: usa el botón 🧮 del listado o el del formulario de nueva partida. Cuando insertes una partida del Tarifario en un presupuesto, heredará su descomposición. Así no tienes que volver a cargar los mismos materiales y rendimientos cada vez.</p>
+      <figure class="mt-4 keep-together">
+        <img src="assets/manual-pdf/cdp-5-tarifario.png" alt="Botones CDP disponibles en el Tarifario" class="max-w-full h-auto rounded shadow my-4 mx-auto">
+        <figcaption class="text-center text-xs text-slate-500">Calcula una partida desde el listado o desde su formulario.</figcaption>
+      </figure>
+      <p class="mt-4 leading-relaxed text-slate-700">Si la línea del documento viene del Tarifario, verás el botón extra <strong>Actualizar tarifario con esta descomposición</strong>. Al confirmarlo, el precio y el desglose calculados se guardan en la partida del catálogo.</p>
+      <figure class="keep-together">
+        <img src="assets/manual-pdf/cdp-6-actualizar-tarifario.png" alt="Botón para actualizar el Tarifario con una descomposición del documento" class="max-w-full h-auto rounded shadow my-4 mx-auto">
+        <figcaption class="text-center text-xs text-slate-500">Actualiza el catálogo cuando quieras conservar allí el nuevo cálculo.</figcaption>
+      </figure>
     </section>
   </main>
 </body>
