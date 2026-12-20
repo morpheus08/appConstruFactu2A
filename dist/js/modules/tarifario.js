@@ -1,4 +1,12 @@
 (function(CF) {
+  let descomposicionTemporalPartida;
+
+  function clonarDescomposicionTarifario(descomposicion) {
+    return descomposicion && typeof descomposicion === 'object'
+      ? JSON.parse(JSON.stringify(descomposicion))
+      : undefined;
+  }
+
   CF.Tarifario = {
         obtenerTodos() { return (ConstruFactu.Store.state.catalogoPrecios || []).filter(p => !p.deletedAt); },
         buscar(q, cap) {
@@ -90,12 +98,56 @@ function renderTarifario() {
           <div class="text-right">
             <div class="font-extrabold text-sm text-slate-900">${fmtEuro(p.precio)} / ${escapeHTML(p.unidad)}</div>
             <div class="flex gap-2 justify-end mt-1">
+              <button data-click="calcularPartidaTarifarioListado" data-click-args='["${escapeHTML(p.id)}"]' title="Calcular partida" aria-label="Calcular partida" class="text-[10px] text-indigo-700 font-bold">🧮</button>
               <button data-click="abrirFormPartidaTarifario" data-click-args='["${escapeHTML(p.id)}"]' class="text-[10px] text-blue-600 font-bold">Editar</button>
               <button data-click="eliminarPartidaTarifario" data-click-args='["${escapeHTML(p.id)}"]' class="text-[10px] text-rose-600 font-bold">Borrar</button>
             </div>
           </div>
         </div>
       `).join('');
+    }
+
+    function calcularPartidaTarifarioListado(id) {
+      const partida = ConstruFactu.Tarifario.obtenerTodos().find(item => String(item.id) === String(id));
+      if (!partida) {
+        avisar('No se encontró la partida del tarifario.', { tipo: 'error' });
+        return;
+      }
+      ConstruFactu.abrirModalCDP({
+        concepto: partida.concepto,
+        unidad: partida.unidad,
+        precioActual: partida.precio,
+        descomposicion: partida.descomposicion
+      }, async (precioUnitario, descomposicion) => {
+        const catalogo = ConstruFactu.Store.state.catalogoPrecios || [];
+        const indice = catalogo.findIndex(item => String(item.id) === String(id) && !item.deletedAt);
+        if (indice < 0) {
+          avisar('La partida ya no está disponible en el tarifario.', { tipo: 'error' });
+          return false;
+        }
+        const original = catalogo[indice];
+        const actualizada = {
+          ...original,
+          precio: precioUnitario,
+          descomposicion: clonarDescomposicionTarifario(descomposicion)
+        };
+        try {
+          if (!(await ConstruFactu.Tarifario.guardar(actualizada))) {
+            const indiceActual = catalogo.findIndex(item => String(item.id) === String(id));
+            if (indiceActual >= 0) catalogo[indiceActual] = original;
+            avisar('No se pudo guardar el cálculo de la partida.', { tipo: 'error' });
+            return false;
+          }
+        } catch (error) {
+          const indiceActual = catalogo.findIndex(item => String(item.id) === String(id));
+          if (indiceActual >= 0) catalogo[indiceActual] = original;
+          console.error('[Tarifario] Error al guardar el cálculo de la partida:', error);
+          avisar('No se pudo guardar el cálculo de la partida: ' + error.message, { tipo: 'error' });
+          return false;
+        }
+        renderTarifario();
+        return true;
+      });
     }
 
     function exportarTarifarioCSV() { ConstruFactu.Tarifario.exportarCSV(); }
@@ -197,6 +249,7 @@ function renderTarifario() {
       if (id) {
         const p = ConstruFactu.Store.state.catalogoPrecios.find(x => x.id === id);
         if (!p || p.deletedAt) {
+          descomposicionTemporalPartida = undefined;
           irA('tarifario');
           return;
         }
@@ -205,10 +258,31 @@ function renderTarifario() {
         document.getElementById('tar-concepto').value = p.concepto;
         document.getElementById('tar-unidad').value = p.unidad;
         document.getElementById('tar-precio').value = p.precio;
+        descomposicionTemporalPartida = clonarDescomposicionTarifario(p.descomposicion);
       } else {
         ['tar-id', 'tar-capitulo', 'tar-concepto', 'tar-precio'].forEach(id => document.getElementById(id).value = '');
         document.getElementById('tar-unidad').value = 'm²';
+        descomposicionTemporalPartida = undefined;
       }
+    }
+
+    function calcularPartidaTarifarioFormulario() {
+      const precio = document.getElementById('tar-precio');
+      ConstruFactu.abrirModalCDP({
+        concepto: document.getElementById('tar-concepto').value,
+        unidad: document.getElementById('tar-unidad').value,
+        precioActual: Number(precio.value) || 0,
+        descomposicion: descomposicionTemporalPartida
+      }, (precioUnitario, descomposicion) => {
+        descomposicionTemporalPartida = clonarDescomposicionTarifario(descomposicion);
+        precio.value = precioUnitario.toFixed(2);
+        return true;
+      });
+    }
+
+    function cancelarFormPartidaTarifario() {
+      descomposicionTemporalPartida = undefined;
+      irA('tarifario');
     }
 
     async function guardarPartidaTarifario() {
@@ -217,11 +291,25 @@ function renderTarifario() {
       const concepto = document.getElementById('tar-concepto').value.trim();
       const precio = ConstruFactu.Money._esc(document.getElementById('tar-precio').value, 4) / 1e4;
       if (!capitulo || !concepto || isNaN(precio)) { avisar('Campos obligatorios.'); return; }
-      await ConstruFactu.Tarifario.guardar({
+      const datosPartida = {
         id: id || 't' + Date.now(), capitulo, concepto,
         unidad: document.getElementById('tar-unidad').value.trim() || 'ud',
         precio
-      });
+      };
+      if (descomposicionTemporalPartida) {
+        datosPartida.descomposicion = clonarDescomposicionTarifario(descomposicionTemporalPartida);
+      }
+      try {
+        if (!(await ConstruFactu.Tarifario.guardar(datosPartida))) {
+          avisar('No se pudo guardar la partida del tarifario.', { tipo: 'error' });
+          return;
+        }
+      } catch (error) {
+        console.error('[Tarifario] Error al guardar la partida:', error);
+        avisar('No se pudo guardar la partida: ' + error.message, { tipo: 'error' });
+        return;
+      }
+      descomposicionTemporalPartida = undefined;
       irA('tarifario');
     }
 
@@ -238,6 +326,8 @@ function renderTarifario() {
   window.seleccionarPartidaTarifario = CF.seleccionarPartidaTarifario;
   CF.renderTarifario = function() { return renderTarifario.apply(this, arguments); };
   window.renderTarifario = CF.renderTarifario;
+  CF.calcularPartidaTarifarioListado = function() { return calcularPartidaTarifarioListado.apply(this, arguments); };
+  window.calcularPartidaTarifarioListado = CF.calcularPartidaTarifarioListado;
   CF.exportarTarifarioCSV = function() { return exportarTarifarioCSV.apply(this, arguments); };
   window.exportarTarifarioCSV = CF.exportarTarifarioCSV;
   CF.abrirModalImportarTarifario = function() { return abrirModalImportarTarifario.apply(this, arguments); };
@@ -252,6 +342,10 @@ function renderTarifario() {
   window.ejecutarImportacionTarifas = CF.ejecutarImportacionTarifas;
   CF.abrirFormPartidaTarifario = function() { return abrirFormPartidaTarifario.apply(this, arguments); };
   window.abrirFormPartidaTarifario = CF.abrirFormPartidaTarifario;
+  CF.calcularPartidaTarifarioFormulario = function() { return calcularPartidaTarifarioFormulario.apply(this, arguments); };
+  window.calcularPartidaTarifarioFormulario = CF.calcularPartidaTarifarioFormulario;
+  CF.cancelarFormPartidaTarifario = function() { return cancelarFormPartidaTarifario.apply(this, arguments); };
+  window.cancelarFormPartidaTarifario = CF.cancelarFormPartidaTarifario;
   CF.guardarPartidaTarifario = function() { return guardarPartidaTarifario.apply(this, arguments); };
   window.guardarPartidaTarifario = CF.guardarPartidaTarifario;
   CF.eliminarPartidaTarifario = function() { return eliminarPartidaTarifario.apply(this, arguments); };

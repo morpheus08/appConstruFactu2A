@@ -511,11 +511,11 @@ function verPDFDocumento(id) {
 
       // ── Datos locales de la factura oficial ──
       if (esEmitida) {
-        const mostrarDatosVerifactu = window.ConstruFactu.Store.state.VERIFACTU_ENABLED === true && esOficialVerifactu;
+        const mostrarDatosVerifactu = S.VERIFACTU_ENABLED === true && esOficialVerifactu;
         asegurar(mostrarDatosVerifactu ? 26 : 20); yy += 2;
         pdf.setDrawColor(...C.claro); pdf.setLineWidth(0.4); pdf.setLineDashPattern([1.6, 1.6], 0); pdf.line(L, yy, R, yy); pdf.setLineDashPattern([], 0);
         fuente('bold', 7.5); txt(C.ink); pdf.text(etiquetaEmision, L, yy + 6);
-        if (window.ConstruFactu.Store.state.VERIFACTU_ENABLED === true && esOficialVerifactu) {
+        if (S.VERIFACTU_ENABLED === true && esOficialVerifactu) {
           const qrDataUrl = generarDataUrlQRVerifactu(d, emp, tot.total);
           fuente('normal', 7); txt(C.gris); pdf.text('Huella SHA-256:', L, yy + 11);
           pdf.setFont('courier', 'normal'); pdf.setFontSize(6); pdf.text(pdfTxt(d.hashVerifactu || ''), L + 20, yy + 11);

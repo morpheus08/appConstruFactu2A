@@ -1252,9 +1252,18 @@ window.desactivarModoDesarrollador = desactivarModoDesarrollador;
 
 function cargarVistaConfig() {
   const state = ConstruFactu.Store.state;
+  const cdpDefaults = state.empresa.descomposicionDefaults || {};
+  const cdpDefault = (value, fallback) => {
+    if (value === undefined || value === null || String(value).trim() === '') return fallback;
+    const numero = Number(String(value).replace(',', '.'));
+    return Number.isFinite(numero) && numero >= 0 && numero <= 100 ? numero : fallback;
+  };
   document.getElementById('cfg-nombre').value = state.empresa.nombre;
   document.getElementById('cfg-email').value = state.auth.email || '';
   renderizarPreviewLogoEmpresa(state.empresa.logo);
+  document.getElementById('cfg-cdp-ci-pct').value = cdpDefault(cdpDefaults.ciPct, 3);
+  document.getElementById('cfg-cdp-gg-pct').value = cdpDefault(cdpDefaults.ggPct, 13);
+  document.getElementById('cfg-cdp-bi-pct').value = cdpDefault(cdpDefaults.biPct, 6);
   const verifactuConfig = state.empresa.verifactuConfig || {};
   document.getElementById('cfg-worker-url').value = verifactuConfig.workerUrl || '';
   document.getElementById('cfg-worker-apikey').value = verifactuConfig.apiKey || '';
@@ -1275,6 +1284,45 @@ function cargarVistaConfig() {
   actualizarEstadoCertificadoVerifactu();
   actualizarEstadoModoDesarrollador();
 }
+
+function leerPorcentajeCDP(id, etiqueta) {
+  const valorTexto = document.getElementById(id).value.trim().replace(',', '.');
+  const valor = Number(valorTexto);
+  if (!valorTexto || !Number.isFinite(valor) || valor < 0 || valor > 100) {
+    avisar(`${etiqueta} debe ser un número entre 0 y 100.`, { tipo: 'error' });
+    return null;
+  }
+  return valor;
+}
+
+async function guardarPorcentajesCDP() {
+  const ciPct = leerPorcentajeCDP('cfg-cdp-ci-pct', 'Costes indirectos');
+  if (ciPct === null) return;
+  const ggPct = leerPorcentajeCDP('cfg-cdp-gg-pct', 'Gastos generales');
+  if (ggPct === null) return;
+  const biPct = leerPorcentajeCDP('cfg-cdp-bi-pct', 'Beneficio industrial');
+  if (biPct === null) return;
+
+  const empresa = ConstruFactu.Store.state.empresa;
+  const defaultsAnteriores = empresa.descomposicionDefaults;
+  empresa.descomposicionDefaults = { ciPct, ggPct, biPct };
+  try {
+    if (!(await ConstruFactu.Store.save())) {
+      if (defaultsAnteriores === undefined) delete empresa.descomposicionDefaults;
+      else empresa.descomposicionDefaults = defaultsAnteriores;
+      avisar('No se pudieron guardar los porcentajes de CDP.', { tipo: 'error' });
+      return;
+    }
+  } catch (error) {
+    if (defaultsAnteriores === undefined) delete empresa.descomposicionDefaults;
+    else empresa.descomposicionDefaults = defaultsAnteriores;
+    console.error('[Ajustes] Error al guardar los porcentajes de CDP:', error);
+    avisar('No se pudieron guardar los porcentajes de CDP: ' + error.message, { tipo: 'error' });
+    return;
+  }
+  avisar('Porcentajes de CDP guardados correctamente.');
+}
+window.guardarPorcentajesCDP = guardarPorcentajesCDP;
 
 async function guardarConfiguracionAvanzada() {
   if (!estaVerifactuHabilitado()) {

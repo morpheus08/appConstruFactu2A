@@ -496,6 +496,8 @@
       </div>
     </section>
 
+    <div id="modal-cdp" class="hidden fixed inset-0 z-[60] overflow-y-auto bg-slate-900/80"></div>
+
     <!-- MODAL NUEVO CLIENTE -->
     <div id="modal-nuevo-cliente" class="hidden fixed inset-0 bg-slate-900/80 z-50 flex items-center justify-center p-4 overflow-y-auto">
       <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-3 shadow-2xl my-6 max-h-[90vh] overflow-y-auto">
@@ -643,7 +645,7 @@
     <!-- FORMULARIO TARIFARIO -->
     <section id="view-tarifario-form" class="hidden flex-1 flex flex-col p-5">
       <div class="flex items-center gap-3 mb-4">
-        <button data-click="irA" data-click-args='["tarifario"]' class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center font-bold text-lg">‹</button>
+        <button data-click="cancelarFormPartidaTarifario" class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center font-bold text-lg">‹</button>
         <h2 class="text-lg font-extrabold text-slate-900">PARTIDA DE TARIFARIO</h2>
       </div>
       <div class="space-y-3 bg-white p-4 rounded-2xl border border-slate-200 pb-10">
@@ -652,11 +654,11 @@
         <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Concepto / Descripción *</label><textarea id="tar-concepto" rows="2" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"></textarea></div>
         <div class="grid grid-cols-2 gap-2">
           <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Unidad</label><input id="tar-unidad" type="text" value="m²" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></div>
-          <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Precio Unitario (€) *</label><input id="tar-precio" type="number" step="0.01" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold"></div>
+          <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Precio Unitario (€) *</label><div class="flex gap-2"><input id="tar-precio" type="number" step="0.01" class="min-w-0 flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold"><button type="button" data-click="calcularPartidaTarifarioFormulario" title="Calcular partida" aria-label="Calcular partida" class="w-11 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 font-bold">🧮</button></div></div>
         </div>
         <div class="pt-2 space-y-2">
           <button data-click="guardarPartidaTarifario" class="w-full py-3.5 rounded-xl bg-slate-900 text-white font-bold text-sm">GUARDAR PARTIDA</button>
-          <button data-click="irA" data-click-args='["tarifario"]' class="w-full py-3 rounded-xl bg-white border border-slate-300 text-slate-700 font-bold text-sm">CANCELAR</button>
+          <button data-click="cancelarFormPartidaTarifario" class="w-full py-3 rounded-xl bg-white border border-slate-300 text-slate-700 font-bold text-sm">CANCELAR</button>
         </div>
       </div>
     </section>
@@ -772,6 +774,30 @@
         <button data-click="guardarConfigEmpresa" class="w-full py-3.5 rounded-xl bg-slate-900 text-white font-bold text-sm shadow-md">GUARDAR DATOS DE EMPRESA</button>
         </div>
       </details>
+
+      <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div class="space-y-1 px-4 py-4 sm:px-5">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">Porcentajes de Cálculo de Partidas (CDP)</h3>
+          <p class="text-xs leading-relaxed text-slate-500">Valores por defecto al calcular una partida con descomposición. Puedes cambiarlos por partida individual en el propio cálculo.</p>
+        </div>
+        <div class="space-y-3 border-t border-slate-100 px-4 pb-5 pt-4 sm:px-5">
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div>
+              <label for="cfg-cdp-ci-pct" class="mb-1 block text-xs font-bold text-slate-600">Costes indirectos (%)</label>
+              <input id="cfg-cdp-ci-pct" type="number" min="0" max="100" step="0.01" inputmode="decimal" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
+            </div>
+            <div>
+              <label for="cfg-cdp-gg-pct" class="mb-1 block text-xs font-bold text-slate-600">Gastos generales (%)</label>
+              <input id="cfg-cdp-gg-pct" type="number" min="0" max="100" step="0.01" inputmode="decimal" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
+            </div>
+            <div>
+              <label for="cfg-cdp-bi-pct" class="mb-1 block text-xs font-bold text-slate-600">Beneficio industrial (%)</label>
+              <input id="cfg-cdp-bi-pct" type="number" min="0" max="100" step="0.01" inputmode="decimal" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
+            </div>
+          </div>
+          <button type="button" data-click="guardarPorcentajesCDP" class="w-full rounded-xl bg-slate-900 py-3 text-sm font-bold text-white shadow-sm">GUARDAR PORCENTAJES</button>
+        </div>
+      </section>
 
       <!-- 2. CONFIGURACIÓN DE FACTURACIÓN -->
       <details id="cfg-invoice-config" class="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">

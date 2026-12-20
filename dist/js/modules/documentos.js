@@ -2,7 +2,16 @@
   let lineasEditorTemp = [];
   let capitulosEditorTemp = [];
   let usaCapitulosEditorTemp = false;
+  let descomposicionLineaActiva = null;
+  let datosModalDescomposicion = null;
+  let callbackAplicarDescomposicion = null;
   const capitulosColapsados = new Set();
+
+  function clonarDescomposicion(descomposicion) {
+    return descomposicion && typeof descomposicion === 'object'
+      ? JSON.parse(JSON.stringify(descomposicion))
+      : undefined;
+  }
 
   function copiarConfiguracionCapitulos(doc) {
     const usaCapitulos = typeof doc.usaCapitulos === 'boolean'
@@ -17,6 +26,7 @@
       ...(usaCapitulos ? { capitulos } : {}),
       lineas: (doc.lineas || []).map(linea => ({
         ...linea,
+        descomposicion: clonarDescomposicion(linea.descomposicion),
         capituloId: usaCapitulos && linea.capituloId != null && idsCapitulos.has(String(linea.capituloId))
           ? String(linea.capituloId)
           : null
@@ -403,6 +413,7 @@ function abrirListadoDocs(seccion) {
               <button type="button" data-click="moverLineaEditor" data-click-args='[${idx},-1]' title="Subir partida" aria-label="Subir partida" ${posicionGrupo === 0 ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg bg-slate-200 text-slate-700 hover:bg-slate-300 disabled:opacity-40 font-bold text-xs">↑</button>
               <button type="button" data-click="moverLineaEditor" data-click-args='[${idx},1]' title="Bajar partida" aria-label="Bajar partida" ${posicionGrupo === indicesGrupo.length - 1 ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg bg-slate-200 text-slate-700 hover:bg-slate-300 disabled:opacity-40 font-bold text-xs">↓</button>
               <button type="button" data-click="validarLineaEditor" data-click-args='[${idx}]' title="Validar partida" class="px-2.5 py-1.5 rounded-lg bg-emerald-100 text-emerald-700 hover:bg-emerald-200 font-extrabold text-xs">✓</button>
+              <button type="button" data-click="abrirModalDescomposicion" data-click-args='[${idx}]' title="Calcular partida" aria-label="Calcular partida" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-bold text-xs">🧮</button>
               <button type="button" data-click="eliminarLineaEditor" data-click-args='[${idx}]' title="Eliminar partida" class="px-2.5 py-1.5 rounded-lg bg-rose-100 text-rose-700 hover:bg-rose-200 font-bold text-xs">✕</button>
             </div>
           </div>
@@ -539,6 +550,14 @@ function abrirListadoDocs(seccion) {
       linea.concepto = partida.concepto || '';
       linea.unidad = partida.unidad || 'ud';
       linea.precio = Number(partida.precio) || 0;
+      if (partida.id !== undefined && partida.id !== null) {
+        linea.tarifarioId = String(partida.id);
+      }
+      if (partida.descomposicion) {
+        linea.descomposicion = clonarDescomposicion(partida.descomposicion);
+      } else {
+        delete linea.descomposicion;
+      }
 
       const descripcion = document.getElementById(`input-descripcion-fila-${idx + 1}`);
       const unidad = document.getElementById(`input-unidad-fila-${idx + 1}`);
@@ -773,6 +792,396 @@ function abrirListadoDocs(seccion) {
       actualizarSubtotalesCapitulos();
     }
 
+    function crearIdDescomposicion(tipo) {
+      return tipo + '_' + Date.now() + '_' + Math.random().toString(36).substring(2, 8);
+    }
+
+    function parseNumeroDescomposicion(valor, defecto = 0) {
+      const texto = String(valor == null ? '' : valor).trim().replace(',', '.');
+      if (!texto) return defecto;
+      const numero = parseFloat(texto);
+      return Number.isFinite(numero) ? numero : defecto;
+    }
+
+    function obtenerDefaultsDescomposicion() {
+      const defaults = (ConstruFactu.Store.state.empresa || {}).descomposicionDefaults || {};
+      const obtener = (campo, fallback) => {
+        if (defaults[campo] === undefined || defaults[campo] === null || String(defaults[campo]).trim() === '') return fallback;
+        const numero = Number(String(defaults[campo]).replace(',', '.'));
+        return Number.isFinite(numero) && numero >= 0 && numero <= 100 ? numero : fallback;
+      };
+      return {
+        ciPct: obtener('ciPct', 3),
+        ggPct: obtener('ggPct', 13),
+        biPct: obtener('biPct', 6)
+      };
+    }
+
+    function normalizarDescomposicion(descomposicion, porcentajesPorDefecto) {
+      const datos = descomposicion && typeof descomposicion === 'object' ? descomposicion : {};
+      const defaults = porcentajesPorDefecto || { ciPct: 3, ggPct: 13, biPct: 6 };
+      const normalizarFilas = (tipo, filas, incluyeUnidad) => (Array.isArray(filas) ? filas : []).map(fila => ({
+        id: String(fila.id || crearIdDescomposicion(tipo)),
+        concepto: String(fila.concepto || ''),
+        cantidad: parseNumeroDescomposicion(fila.cantidad),
+        ...(incluyeUnidad ? { unidad: String(fila.unidad || 'ud') } : {}),
+        precio: parseNumeroDescomposicion(fila.precio)
+      }));
+      const normalizarPorcentaje = (valor, defecto) =>
+        valor === undefined || valor === null || String(valor).trim() === ''
+          ? defecto
+          : parseNumeroDescomposicion(valor, defecto);
+
+      return {
+        mo: normalizarFilas('mo', datos.mo, false),
+        mat: normalizarFilas('mat', datos.mat, true),
+        ma: normalizarFilas('ma', datos.ma, false),
+        ciPct: normalizarPorcentaje(datos.ciPct, defaults.ciPct),
+        ggPct: normalizarPorcentaje(datos.ggPct, defaults.ggPct),
+        biPct: normalizarPorcentaje(datos.biPct, defaults.biPct)
+      };
+    }
+
+    function calcularDescomposicionPrecio(descomposicion) {
+      const subtotalCents = filas => filas.reduce((total, fila) =>
+        total + ConstruFactu.Money.lineaC(fila.cantidad, fila.precio), 0);
+      const manoObraCents = subtotalCents(descomposicion.mo);
+      const materialesCents = subtotalCents(descomposicion.mat);
+      const mediosAuxiliaresCents = subtotalCents(descomposicion.ma);
+      const costeDirectoCents = manoObraCents + materialesCents + mediosAuxiliaresCents;
+      const costesIndirectosCents = ConstruFactu.Money.cuotaC(costeDirectoCents, descomposicion.ciPct);
+      const precioCosteCents = costeDirectoCents + costesIndirectosCents;
+      const gastosGeneralesCents = ConstruFactu.Money.cuotaC(precioCosteCents, descomposicion.ggPct);
+      const beneficioIndustrialCents = ConstruFactu.Money.cuotaC(precioCosteCents, descomposicion.biPct);
+
+      return {
+        manoObraCents,
+        materialesCents,
+        mediosAuxiliaresCents,
+        costeDirectoCents,
+        costesIndirectosCents,
+        precioCosteCents,
+        gastosGeneralesCents,
+        beneficioIndustrialCents,
+        precioUnitarioCents: precioCosteCents + gastosGeneralesCents + beneficioIndustrialCents
+      };
+    }
+
+    function renderTablaDescomposicion(tipo, titulo, incluyeUnidad) {
+      const filas = descomposicionLineaActiva[tipo];
+      const importeFila = fila => ConstruFactu.Money.lineaC(fila.cantidad, fila.precio);
+      const campo = (indice, nombre, valor, esTexto, etiqueta) => `
+        <input type="text" ${esTexto ? '' : 'inputmode="decimal"'}
+          value="${escapeHTML(String(valor))}" aria-label="${escapeHTML(etiqueta)}"
+          data-input="actualizarCampoDescomposicion"
+          data-input-args='["${tipo}",${indice},"${nombre}","$value"]'
+          class="w-full min-w-[68px] rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs">
+      `;
+      const cuerpo = filas.map((fila, indice) => `
+        <tr class="border-b border-slate-100 last:border-b-0">
+          <td class="p-1">${campo(indice, 'concepto', fila.concepto, true, `${titulo}: concepto`)}</td>
+          <td class="p-1">${campo(indice, 'cantidad', fila.cantidad, false, `${titulo}: cantidad`)}</td>
+          ${incluyeUnidad ? `<td class="p-1">${campo(indice, 'unidad', fila.unidad, true, `${titulo}: unidad`)}</td>` : ''}
+          <td class="p-1">${campo(indice, 'precio', fila.precio, false, `${titulo}: precio`)}</td>
+          <td class="p-1 text-right text-xs font-semibold whitespace-nowrap">
+            <span data-cdp-importe="${tipo}-${indice}">${fmtEuro(importeFila(fila) / 100)}</span>
+          </td>
+          <td class="p-1 text-center">
+            <button type="button" data-click="eliminarLineaDescomposicion" data-click-args='["${tipo}",${indice}]'
+              aria-label="Eliminar ${titulo.toLowerCase()}" title="Eliminar línea"
+              class="rounded-lg px-2 py-1 text-rose-700 hover:bg-rose-50">✕</button>
+          </td>
+        </tr>
+      `).join('');
+      const columnas = incluyeUnidad
+        ? '<th>Concepto</th><th>Cantidad</th><th>Ud</th><th>€/ud</th><th class="text-right">Importe</th><th></th>'
+        : `<th>Concepto</th><th>Cantidad${tipo === 'mo' ? ' (h)' : ''}</th><th>${tipo === 'mo' ? '€/h' : '€'}</th><th class="text-right">Importe</th><th></th>`;
+      const colspan = incluyeUnidad ? 6 : 5;
+
+      return `
+        <section class="rounded-xl border border-slate-200 bg-white p-3 space-y-2">
+          <h4 class="text-xs font-extrabold uppercase text-slate-700">${titulo}</h4>
+          <div class="overflow-x-auto">
+            <table class="w-full min-w-[560px] border-collapse text-left">
+              <thead class="border-b border-slate-200 text-[10px] uppercase text-slate-500"><tr>${columnas}</tr></thead>
+              <tbody>${cuerpo || `<tr><td colspan="${colspan}" class="p-3 text-center text-xs text-slate-400">Sin líneas</td></tr>`}</tbody>
+            </table>
+          </div>
+          <div class="flex justify-end border-t border-slate-100 pt-2 text-xs font-bold text-slate-700">
+            Subtotal: <span data-cdp-subtotal="${tipo}" class="ml-1">0,00 €</span>
+          </div>
+          <button type="button" data-click="agregarLineaDescomposicion" data-click-args='["${tipo}"]'
+            class="rounded-lg border border-dashed border-slate-300 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">
+            + Añadir ${tipo === 'mo' ? 'línea de mano de obra' : tipo === 'mat' ? 'material' : 'medio auxiliar'}
+          </button>
+        </section>
+      `;
+    }
+
+    function renderModalDescomposicion() {
+      const contenedor = document.getElementById('modal-cdp');
+      if (!contenedor || !datosModalDescomposicion || !descomposicionLineaActiva) return;
+      const concepto = String(datosModalDescomposicion.concepto || '').trim() || 'Partida sin descripción';
+      const unidad = String(datosModalDescomposicion.unidad || 'ud');
+      const mostrarActualizarTarifario = datosModalDescomposicion.origen === 'documento' &&
+        !!obtenerPartidaTarifarioVinculada(datosModalDescomposicion.tarifarioId);
+      const porcentaje = (campo, clave, valor, ayuda) => `
+        <label class="block rounded-xl border border-slate-200 bg-white p-3">
+          <span class="block text-xs font-extrabold text-slate-800">${campo} (${ayuda})</span>
+          <input type="text" inputmode="decimal" value="${escapeHTML(String(valor))}"
+            data-input="actualizarCampoDescomposicion" data-input-args='["porcentaje",null,"${clave}","$value"]'
+            class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-bold">
+          <span class="mt-1 block text-[10px] text-slate-500">${ayuda}</span>
+        </label>
+      `;
+
+      contenedor.innerHTML = `
+        <div class="flex min-h-full items-start justify-center p-2 sm:p-5">
+          <div role="dialog" aria-modal="true" aria-labelledby="modal-cdp-titulo" class="my-auto max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl bg-slate-50 p-4 shadow-2xl sm:p-6">
+            <div class="mb-4 flex items-start justify-between gap-3 border-b border-slate-200 pb-3">
+              <div>
+                <h3 id="modal-cdp-titulo" class="text-base font-extrabold text-slate-900">Cálculo de partida: ${escapeHTML(concepto)}</h3>
+                <p class="mt-1 text-xs text-slate-500">Unidad: ${escapeHTML(unidad)}</p>
+              </div>
+              <button type="button" data-click="cerrarModalDescomposicion" aria-label="Cerrar cálculo"
+                class="rounded-lg px-2 py-1 text-lg font-bold text-slate-500 hover:bg-slate-200">✕</button>
+            </div>
+            <div class="space-y-3">
+              ${renderTablaDescomposicion('mo', 'Mano de obra', false)}
+              ${renderTablaDescomposicion('mat', 'Materiales', true)}
+              ${renderTablaDescomposicion('ma', 'Medios auxiliares', false)}
+              <section class="space-y-2">
+                <h4 class="text-xs font-extrabold uppercase text-slate-700">Porcentajes</h4>
+                <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  ${porcentaje('CI %', 'ciPct', descomposicionLineaActiva.ciPct, 'Costes indirectos')}
+                  ${porcentaje('GG %', 'ggPct', descomposicionLineaActiva.ggPct, 'Gastos generales')}
+                  ${porcentaje('BI %', 'biPct', descomposicionLineaActiva.biPct, 'Beneficio industrial')}
+                </div>
+              </section>
+              <section class="rounded-xl border border-slate-200 bg-white p-4">
+                <div class="space-y-1.5 text-right text-xs text-slate-600">
+                  <div>Coste directo: <strong data-cdp-total="costeDirecto">0,00 €</strong></div>
+                  <div>+ Costes indirectos (CI <span data-cdp-pct="ciPct">3</span>%): <strong data-cdp-total="costesIndirectos">0,00 €</strong></div>
+                  <div>Precio de coste: <strong data-cdp-total="precioCoste">0,00 €</strong></div>
+                  <div>+ Gastos generales (GG <span data-cdp-pct="ggPct">13</span>%): <strong data-cdp-total="gastosGenerales">0,00 €</strong></div>
+                  <div>+ Beneficio industrial (BI <span data-cdp-pct="biPct">6</span>%): <strong data-cdp-total="beneficioIndustrial">0,00 €</strong></div>
+                  <div class="border-t border-slate-200 pt-2 text-base font-extrabold text-slate-900">
+                    PRECIO UNITARIO: <span data-cdp-total="precioUnitario">0,00 €</span>
+                  </div>
+                </div>
+              </section>
+            </div>
+            <div class="mt-4 flex flex-col-reverse gap-2 border-t border-slate-200 pt-3 sm:flex-row sm:justify-end">
+              <button type="button" data-click="cerrarModalDescomposicion"
+                class="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700">Cancelar</button>
+              ${mostrarActualizarTarifario ? `<button type="button" data-click="actualizarTarifarioConDescomposicion"
+                class="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-xs font-bold text-indigo-800 hover:bg-indigo-100">🔄 Actualizar tarifario con esta descomposición</button>` : ''}
+              <button type="button" data-click="aplicarPrecioDescomposicion"
+                class="rounded-xl bg-indigo-700 px-4 py-2.5 text-xs font-extrabold text-white hover:bg-indigo-800">Usar este precio en la partida</button>
+            </div>
+          </div>
+        </div>
+      `;
+      actualizarResumenDescomposicion();
+    }
+
+    function actualizarResumenDescomposicion() {
+      if (!descomposicionLineaActiva) return;
+      const resumen = calcularDescomposicionPrecio(descomposicionLineaActiva);
+      const subtotales = {
+        mo: { filas: descomposicionLineaActiva.mo, cents: resumen.manoObraCents },
+        mat: { filas: descomposicionLineaActiva.mat, cents: resumen.materialesCents },
+        ma: { filas: descomposicionLineaActiva.ma, cents: resumen.mediosAuxiliaresCents }
+      };
+      Object.keys(subtotales).forEach(tipo => {
+        const grupo = subtotales[tipo];
+        grupo.filas.forEach((fila, indice) => {
+          const importe = document.querySelector(`[data-cdp-importe="${tipo}-${indice}"]`);
+          if (importe) importe.textContent = fmtEuro(ConstruFactu.Money.lineaC(fila.cantidad, fila.precio) / 100);
+        });
+        const subtotal = document.querySelector(`[data-cdp-subtotal="${tipo}"]`);
+        if (subtotal) subtotal.textContent = fmtEuro(grupo.cents / 100);
+      });
+      const importes = {
+        costeDirecto: resumen.costeDirectoCents,
+        costesIndirectos: resumen.costesIndirectosCents,
+        precioCoste: resumen.precioCosteCents,
+        gastosGenerales: resumen.gastosGeneralesCents,
+        beneficioIndustrial: resumen.beneficioIndustrialCents,
+        precioUnitario: resumen.precioUnitarioCents
+      };
+      Object.keys(importes).forEach(campo => {
+        const elemento = document.querySelector(`[data-cdp-total="${campo}"]`);
+        if (elemento) elemento.textContent = fmtEuro(importes[campo] / 100);
+      });
+      ['ciPct', 'ggPct', 'biPct'].forEach(campo => {
+        const elemento = document.querySelector(`[data-cdp-pct="${campo}"]`);
+        if (elemento) elemento.textContent = Number(descomposicionLineaActiva[campo]).toLocaleString('es-ES', { maximumFractionDigits: 2 });
+      });
+    }
+
+    function obtenerPartidaTarifarioVinculada(tarifarioId) {
+      if (tarifarioId === undefined || tarifarioId === null || String(tarifarioId) === '') return null;
+      return (ConstruFactu.Store.state.catalogoPrecios || []).find(partida =>
+        !partida.deletedAt && String(partida.id) === String(tarifarioId)
+      ) || null;
+    }
+
+    function abrirModalCDP(datosIniciales, onAplicar) {
+      if (!datosIniciales || typeof datosIniciales !== 'object' || typeof onAplicar !== 'function') {
+        throw new TypeError('El cálculo de partida requiere datos iniciales y un callback de aplicación.');
+      }
+      datosModalDescomposicion = {
+        concepto: String(datosIniciales.concepto || ''),
+        unidad: String(datosIniciales.unidad || 'ud'),
+        precioActual: Number.isFinite(Number(datosIniciales.precioActual)) ? Number(datosIniciales.precioActual) : 0,
+        origen: datosIniciales.origen === 'documento' ? 'documento' : null,
+        tarifarioId: datosIniciales.tarifarioId === undefined || datosIniciales.tarifarioId === null
+          ? null
+          : String(datosIniciales.tarifarioId)
+      };
+      callbackAplicarDescomposicion = onAplicar;
+      descomposicionLineaActiva = datosIniciales.descomposicion
+        ? normalizarDescomposicion(datosIniciales.descomposicion)
+        : normalizarDescomposicion({}, obtenerDefaultsDescomposicion());
+      renderModalDescomposicion();
+      document.getElementById('modal-cdp').classList.remove('hidden');
+    }
+
+    function abrirModalDescomposicion(indice) {
+      const linea = lineasEditorTemp[indice];
+      if (!linea) return;
+      abrirModalCDP({
+        concepto: linea.concepto,
+        unidad: linea.unidad,
+        precioActual: linea.precio,
+        descomposicion: linea.descomposicion,
+        origen: 'documento',
+        tarifarioId: linea.tarifarioId
+      }, (precioUnitario, descomposicion) => {
+        linea.descomposicion = descomposicion;
+        linea.precio = precioUnitario;
+        const inputBase = document.getElementById(`input-precio-fila-${indice + 1}`);
+        if (inputBase) inputBase.value = formatearPrecioVisual(linea.precio);
+        actualizarPrecioBaseLinea(indice, linea.precio);
+      });
+    }
+
+    function cerrarModalDescomposicion() {
+      const contenedor = document.getElementById('modal-cdp');
+      if (contenedor) contenedor.classList.add('hidden');
+      datosModalDescomposicion = null;
+      callbackAplicarDescomposicion = null;
+      descomposicionLineaActiva = null;
+    }
+
+    function actualizarCampoDescomposicion(tipo, indice, campo, valor) {
+      if (!descomposicionLineaActiva) return;
+      if (tipo === 'porcentaje') {
+        if (!['ciPct', 'ggPct', 'biPct'].includes(campo)) return;
+        descomposicionLineaActiva[campo] = parseNumeroDescomposicion(valor);
+      } else {
+        if (!['mo', 'mat', 'ma'].includes(tipo)) return;
+        const fila = descomposicionLineaActiva[tipo][indice];
+        if (!fila || !['concepto', 'cantidad', 'unidad', 'precio'].includes(campo)) return;
+        if (campo === 'concepto' || campo === 'unidad') {
+          fila[campo] = valor;
+        } else {
+          fila[campo] = parseNumeroDescomposicion(valor);
+        }
+      }
+      actualizarResumenDescomposicion();
+    }
+
+    function agregarLineaDescomposicion(tipo) {
+      if (!descomposicionLineaActiva || !['mo', 'mat', 'ma'].includes(tipo)) return;
+      const fila = { id: crearIdDescomposicion(tipo), concepto: '', cantidad: 1, precio: 0 };
+      if (tipo === 'mat') fila.unidad = 'ud';
+      descomposicionLineaActiva[tipo].push(fila);
+      renderModalDescomposicion();
+    }
+
+    function eliminarLineaDescomposicion(tipo, indice) {
+      if (!descomposicionLineaActiva || !['mo', 'mat', 'ma'].includes(tipo)) return;
+      if (!descomposicionLineaActiva[tipo][indice]) return;
+      descomposicionLineaActiva[tipo].splice(indice, 1);
+      renderModalDescomposicion();
+    }
+
+    async function aplicarDescomposicionCalculada(calculo, omitirConfirmacionPrecio) {
+      if (!datosModalDescomposicion || !callbackAplicarDescomposicion || !descomposicionLineaActiva) return false;
+      if (!omitirConfirmacionPrecio) {
+        const precioActualCents = ConstruFactu.Money.aCent(datosModalDescomposicion.precioActual);
+        if (Number(datosModalDescomposicion.precioActual) !== 0 && precioActualCents !== calculo.precioUnitarioCents) {
+          const continuar = await confirmar(
+            `Este precio sobrescribirá el precio actual de la partida (${fmtEuro(precioActualCents / 100)}). ¿Continuar?`
+          );
+          if (!continuar) return false;
+        }
+      }
+
+      const callback = callbackAplicarDescomposicion;
+      const resultado = await callback(calculo.precioUnitarioCents / 100, clonarDescomposicion(descomposicionLineaActiva));
+      if (resultado === false) return false;
+      cerrarModalDescomposicion();
+      return true;
+    }
+
+    async function aplicarPrecioDescomposicion() {
+      if (!datosModalDescomposicion || !callbackAplicarDescomposicion || !descomposicionLineaActiva) return;
+      const calculo = calcularDescomposicionPrecio(descomposicionLineaActiva);
+      return aplicarDescomposicionCalculada(calculo, false);
+    }
+
+    async function actualizarTarifarioConDescomposicion() {
+      if (
+        !datosModalDescomposicion ||
+        datosModalDescomposicion.origen !== 'documento' ||
+        !datosModalDescomposicion.tarifarioId ||
+        !descomposicionLineaActiva
+      ) return;
+      if (!(await confirmar('Esto actualizará el precio y la descomposición de la partida en tu Tarifario (no afecta a otras líneas de otros documentos). ¿Continuar?'))) return;
+
+      const catalogo = ConstruFactu.Store.state.catalogoPrecios || [];
+      const indice = catalogo.findIndex(partida =>
+        !partida.deletedAt && String(partida.id) === datosModalDescomposicion.tarifarioId
+      );
+      if (indice < 0) {
+        avisar('La partida vinculada ya no existe en el tarifario.', { tipo: 'error' });
+        return;
+      }
+
+      const original = catalogo[indice];
+      const calculo = calcularDescomposicionPrecio(descomposicionLineaActiva);
+      const actualizada = {
+        ...original,
+        precio: calculo.precioUnitarioCents / 100,
+        descomposicion: clonarDescomposicion(descomposicionLineaActiva),
+        updatedAt: Date.now()
+      };
+      catalogo[indice] = actualizada;
+      try {
+        if (!(await ConstruFactu.Store.save())) {
+          const indiceActual = catalogo.findIndex(partida => partida === actualizada);
+          if (indiceActual >= 0) catalogo[indiceActual] = original;
+          avisar('No se pudo guardar la actualización del tarifario.', { tipo: 'error' });
+          return;
+        }
+      } catch (error) {
+        const indiceActual = catalogo.findIndex(partida => partida === actualizada);
+        if (indiceActual >= 0) catalogo[indiceActual] = original;
+        console.error('[Documentos] Error al actualizar el tarifario desde CDP:', error);
+        avisar('No se pudo guardar la actualización del tarifario: ' + error.message, { tipo: 'error' });
+        return;
+      }
+
+      avisar('Tarifario actualizado con esta descomposición.');
+      const aplicada = await aplicarDescomposicionCalculada(calculo, true);
+      if (!aplicada) {
+        avisar('El tarifario se actualizó, pero no se pudo aplicar el precio a la línea.', { tipo: 'error' });
+      }
+    }
+
     async function eliminarDocumento(id) {
       const S = ConstruFactu.Store.state;
       const doc = S.documentos.find(d => d.id === id);
@@ -802,8 +1211,14 @@ function abrirListadoDocs(seccion) {
         return null;
       }
 
-      const lineasLimpias = lineasEditorTemp.map(({ concepto, cantidad, unidad, precio, capituloId }) => ({
-        concepto, cantidad, unidad, precio, capituloId: capituloId == null || capituloId === '' ? null : String(capituloId)
+      const lineasLimpias = lineasEditorTemp.map(linea => ({
+        ...linea,
+        concepto: linea.concepto,
+        cantidad: linea.cantidad,
+        unidad: linea.unidad,
+        precio: linea.precio,
+        capituloId: linea.capituloId == null || linea.capituloId === '' ? null : String(linea.capituloId),
+        ...(linea.descomposicion ? { descomposicion: clonarDescomposicion(linea.descomposicion) } : {})
       }));
       const capitulosLimpios = capitulosEditorTemp.map((capitulo, index) => ({
         id: String(capitulo.id),
@@ -936,6 +1351,7 @@ function abrirListadoDocs(seccion) {
           ...(Array.isArray(presupuesto.capitulos) ? { capitulos: presupuesto.capitulos.map(capitulo => ({ ...capitulo })) } : {}),
           lineas: (presupuesto.lineas || []).map(linea => ({
             ...linea,
+            descomposicion: clonarDescomposicion(linea.descomposicion),
             capituloId: linea.capituloId == null ? null : String(linea.capituloId)
           })),
           origenPresupuestoId: presupuesto.id,
@@ -1035,6 +1451,22 @@ function abrirListadoDocs(seccion) {
   window.eliminarLineaEditor = CF.eliminarLineaEditor;
   CF.recalcularEditor = function() { return recalcularEditor.apply(this, arguments); };
   window.recalcularEditor = CF.recalcularEditor;
+  CF.abrirModalDescomposicion = function() { return abrirModalDescomposicion.apply(this, arguments); };
+  window.abrirModalDescomposicion = CF.abrirModalDescomposicion;
+  CF.cerrarModalDescomposicion = function() { return cerrarModalDescomposicion.apply(this, arguments); };
+  window.cerrarModalDescomposicion = CF.cerrarModalDescomposicion;
+  CF.actualizarCampoDescomposicion = function() { return actualizarCampoDescomposicion.apply(this, arguments); };
+  window.actualizarCampoDescomposicion = CF.actualizarCampoDescomposicion;
+  CF.agregarLineaDescomposicion = function() { return agregarLineaDescomposicion.apply(this, arguments); };
+  window.agregarLineaDescomposicion = CF.agregarLineaDescomposicion;
+  CF.eliminarLineaDescomposicion = function() { return eliminarLineaDescomposicion.apply(this, arguments); };
+  window.eliminarLineaDescomposicion = CF.eliminarLineaDescomposicion;
+  CF.aplicarPrecioDescomposicion = function() { return aplicarPrecioDescomposicion.apply(this, arguments); };
+  window.aplicarPrecioDescomposicion = CF.aplicarPrecioDescomposicion;
+  CF.actualizarTarifarioConDescomposicion = function() { return actualizarTarifarioConDescomposicion.apply(this, arguments); };
+  window.actualizarTarifarioConDescomposicion = CF.actualizarTarifarioConDescomposicion;
+  CF.abrirModalCDP = function() { return abrirModalCDP.apply(this, arguments); };
+  window.abrirModalCDP = CF.abrirModalCDP;
   CF.eliminarDocumento = function() { return eliminarDocumento.apply(this, arguments); };
   window.eliminarDocumento = CF.eliminarDocumento;
   CF.guardarDocumento = function() { return guardarDocumento.apply(this, arguments); };
